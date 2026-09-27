@@ -4,6 +4,7 @@ import { Button, Callout, Text } from "@radix-ui/themes";
 import { AlertCircle, CheckCircle } from "lucide-react";
 import { useTeslaConfigMutation } from "./useTeslaConfig.ts";
 import { stepStyles as styles } from "../../../hostUi.ts";
+import { normalizeKeyDomain } from "../shared/publicKeyDomain.ts";
 
 interface DomainVerifyFormProps {
   publicKey: string;
@@ -47,25 +48,23 @@ export function DomainVerifyForm({
   const [externalDomain, setExternalDomain] = useState("");
   const teslaMutation = useTeslaConfigMutation();
 
-  const normalizedDomain = externalDomain && !externalDomain.startsWith("http")
-    ? `https://${externalDomain}`
-    : externalDomain;
+  const normalizedDomain = normalizeKeyDomain(externalDomain);
   const publicKeyUrl = `${normalizedDomain}/${wellKnownPath}`;
 
   const verifyMutation = useMutation({
     mutationFn: async () => {
-      // Save the domain to tesla_public_key_domain config before verifying
-      const stripped = externalDomain.replace(/\/+$/, "");
-      const cleanDomain = (stripped && !stripped.startsWith("http"))
-        ? `https://${stripped}`
-        : stripped;
+      // Save the domain to tesla_public_key_domain config before verifying.
+      // Normalising here, not per keystroke, is what keeps the scheme intact.
+      const cleanDomain = normalizeKeyDomain(externalDomain);
       await teslaMutation.mutateAsync({
         teslaPublicKeyDomain: cleanDomain,
         teslaPublicKeyHosting: "custom",
       });
       setExternalDomain(cleanDomain);
 
-      const res = await fetch(publicKeyUrl, { cache: "no-store" });
+      const res = await fetch(`${cleanDomain}/${wellKnownPath}`, {
+        cache: "no-store",
+      });
       if (!res.ok) {
         throw new Error(`Failed to fetch public key: HTTP ${res.status}`);
       }
@@ -94,7 +93,11 @@ export function DomainVerifyForm({
           placeholder="https://example.com"
           value={externalDomain}
           onChange={(e: { target: { value: string } }) => {
-            setExternalDomain(e.target.value.replace(/\/+$/, ""));
+            // Stored raw. Stripping trailing slashes on every keystroke ate the
+            // "//" of "https://" as it was typed, leaving "https:example.com"
+            // in state and, once saved, in config. Normalisation happens on
+            // verify instead.
+            setExternalDomain(e.target.value);
             verifyMutation.reset();
           }}
           style={{
