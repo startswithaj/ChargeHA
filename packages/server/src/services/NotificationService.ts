@@ -11,8 +11,9 @@ import {
   PROVIDER_CONFIG_FIELDS,
 } from "./notification-providers/types.ts";
 
+const SAFETY_TRIP_REMINDER_TITLE = "Charging Still Disabled";
 const SAFETY_TRIP_REMINDER =
-  "Charging is still disabled after a safety trip. Re-enable it in Settings.";
+  "⚠️ Charging is still disabled after a safety trip. Re-enable it in Settings.";
 
 /** Maps typed prop names (e.g. "notificationTelegramBotToken") to their DB
  *  key literal (e.g. "notification_telegram_bot_token"). Both sides are
@@ -82,9 +83,10 @@ export class NotificationService {
         return;
       }
 
-      await provider.send(await this.withSafetyTripReminder(payload));
-
+      await provider.send(payload);
       this.logger.info(`Sent ${eventType} via ${providerType}`);
+
+      await this.sendSafetyTripReminder(provider, eventType);
     } catch (error) {
       this.logger.error("Failed to send notification:", error);
       this.logger.error("Notification payload:", JSON.stringify(payload));
@@ -140,16 +142,30 @@ export class NotificationService {
     await provider.send(payload);
   }
 
-  private async withSafetyTripReminder(
-    payload: NotificationPayload,
-  ): Promise<NotificationPayload> {
-    if (payload.eventType === "safety_trip") return payload;
+  private async sendSafetyTripReminder(
+    provider: NotificationProvider,
+    eventType: NotificationEventType,
+  ): Promise<void> {
+    try {
+      if (!(await this.needsSafetyTripReminder(eventType))) return;
+      await provider.send({
+        eventType: "safety_trip",
+        title: SAFETY_TRIP_REMINDER_TITLE,
+        message: SAFETY_TRIP_REMINDER,
+        timestamp: new Date(),
+      });
+      this.logger.info(`Sent safety trip reminder via ${provider.type}`);
+    } catch (error) {
+      this.logger.error("Failed to send safety trip reminder:", error);
+    }
+  }
+
+  private async needsSafetyTripReminder(
+    eventType: NotificationEventType,
+  ): Promise<boolean> {
+    if (eventType === "safety_trip") return false;
     const reason = await this.db.getConfig("charging_disabled_reason");
-    if (reason !== "safety_trip") return payload;
-    return {
-      ...payload,
-      message: `${payload.message}\n\n${SAFETY_TRIP_REMINDER}`,
-    };
+    return reason === "safety_trip";
   }
 
   getProviderTypes(): string[] {

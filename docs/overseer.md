@@ -115,13 +115,14 @@ The Dashboard polls for the alert every 30 seconds via
 
 ## Reminders
 
-While `charging_disabled_reason` is `"safety_trip"`, `NotificationService` adds
-this line to every notification except the `safety_trip` one:
+While `charging_disabled_reason` is `"safety_trip"`, `NotificationService` sends
+this as a separate notification straight after every notification except the
+`safety_trip` one:
 
-> Charging is still disabled after a safety trip. Re-enable it in Settings.
+> ⚠️ Charging is still disabled after a safety trip. Re-enable it in Settings.
 
-Charging is off, so the controller sends no start/stop messages. Reminders ride
-on the messages that still go out: plug/unplug, car asleep, arrived home and
+Charging is off, so the controller sends no start/stop messages. Reminders
+follow the messages that still go out: plug/unplug, car asleep, arrived home and
 energy errors.
 
 ## Architecture

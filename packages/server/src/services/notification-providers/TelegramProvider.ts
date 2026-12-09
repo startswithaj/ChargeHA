@@ -17,6 +17,8 @@ const EMOJI: Record<string, string> = {
   arrived_home_not_plugged_in: "\uD83E\uDEAB",
 };
 
+const URGENT_EVENTS = new Set(["safety_trip"]);
+
 export class TelegramProvider implements NotificationProvider {
   readonly type = "telegram";
   readonly displayName = "Telegram";
@@ -58,7 +60,7 @@ export class TelegramProvider implements NotificationProvider {
       chat_id: chatId,
       text: lines.join("\n"),
       parse_mode: "HTML",
-      disable_notification: silent,
+      disable_notification: silent && !URGENT_EVENTS.has(payload.eventType),
     };
 
     if (topicId) {
