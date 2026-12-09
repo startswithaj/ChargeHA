@@ -132,7 +132,7 @@ describe("NotificationService", () => {
       );
     });
 
-    it("adds a reminder while charging is off after a safety trip", async () => {
+    it("sends a separate reminder while charging is off after a safety trip", async () => {
       await db.setConfig("notification_provider", "mock");
       await db.setConfig("notification_enabled_events", "vehicle_plugged_in");
       await db.setConfig("charging_disabled_reason", "safety_trip");
@@ -143,12 +143,16 @@ describe("NotificationService", () => {
         "Car 1 plugged in.",
       );
 
-      expect(provider.sentPayloads[0].message).toBe(
-        "Car 1 plugged in.\n\nCharging is still disabled after a safety trip. Re-enable it in Settings.",
+      expect(provider.sentPayloads).toHaveLength(2);
+      expect(provider.sentPayloads[0].message).toBe("Car 1 plugged in.");
+      expect(provider.sentPayloads[1].eventType).toBe("safety_trip");
+      expect(provider.sentPayloads[1].title).toBe("Charging Still Disabled");
+      expect(provider.sentPayloads[1].message).toBe(
+        "⚠️ Charging is still disabled after a safety trip. Re-enable it in Settings.",
       );
     });
 
-    it("adds no reminder when the user turned charging off", async () => {
+    it("sends no reminder when the user turned charging off", async () => {
       await db.setConfig("notification_provider", "mock");
       await db.setConfig("notification_enabled_events", "vehicle_plugged_in");
       await db.setConfig("charging_disabled_reason", "user");
@@ -159,15 +163,17 @@ describe("NotificationService", () => {
         "Car 1 plugged in.",
       );
 
+      expect(provider.sentPayloads).toHaveLength(1);
       expect(provider.sentPayloads[0].message).toBe("Car 1 plugged in.");
     });
 
-    it("leaves the safety trip message itself unchanged", async () => {
+    it("sends no reminder after the safety trip message itself", async () => {
       await db.setConfig("notification_provider", "mock");
       await db.setConfig("charging_disabled_reason", "safety_trip");
 
       await service.notify("safety_trip", "Safety Trip", "Charging disabled.");
 
+      expect(provider.sentPayloads).toHaveLength(1);
       expect(provider.sentPayloads[0].message).toBe("Charging disabled.");
     });
   });

@@ -198,6 +198,22 @@ describe("TelegramProvider", () => {
       expect(body.disable_notification).toBe(true);
     });
 
+    it("sends safety trips with sound even when silent is configured", async () => {
+      await harness.configure({
+        token: "123:ABC",
+        chatId: "-1001234",
+        silent: true,
+      });
+
+      await harness.provider.send({
+        ...TEST_PAYLOAD,
+        eventType: "safety_trip",
+      });
+
+      const body = JSON.parse(harness.fetchMock.calls[0].init?.body as string);
+      expect(body.disable_notification).toBe(false);
+    });
+
     it("throws on non-OK API response", async () => {
       await harness.configure();
       harness.fetchMock.setResponse(new Response("Forbidden", { status: 403 }));
