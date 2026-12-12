@@ -60,26 +60,27 @@ export class DataRecorder {
   private scheduleNext(): void {
     // Read interval from DB config each tick (same pattern as ChargeController)
     this.timer = (async () => {
-      try {
-        const val = await this.db.getConfig("recording_interval_seconds");
-        const seconds = parseInt(val ?? String(DEFAULT_INTERVAL_SECONDS), 10) ||
-          DEFAULT_INTERVAL_SECONDS;
-        return setTimeout(() => this.tick(), seconds * 1000);
-      } catch (error) {
-        this.logger.warn(
-          "Failed to read recording_interval_seconds config:",
-          error,
-        );
-        return setTimeout(
-          () => this.tick(),
-          DEFAULT_INTERVAL_SECONDS * 1000,
-        );
-      }
+      const seconds = await this.readIntervalSeconds();
+      return setTimeout(() => this.tick(seconds), seconds * 1000);
     })();
   }
 
-  private async tick(): Promise<void> {
-    await this.record();
+  private async readIntervalSeconds(): Promise<number> {
+    try {
+      const val = await this.db.getConfig("recording_interval_seconds");
+      const seconds = parseInt(val ?? "", 10);
+      return seconds > 0 ? seconds : DEFAULT_INTERVAL_SECONDS;
+    } catch (error) {
+      this.logger.warn(
+        "Failed to read recording_interval_seconds config:",
+        error,
+      );
+      return DEFAULT_INTERVAL_SECONDS;
+    }
+  }
+
+  private async tick(intervalSeconds: number): Promise<void> {
+    await this.record(intervalSeconds);
 
     // Periodic pruning of old data
     this.tickCount++;
@@ -106,20 +107,24 @@ export class DataRecorder {
     this.scheduleNext();
   }
 
-  private async record(): Promise<void> {
+  private async record(intervalSeconds: number): Promise<void> {
     if (!this.latestRealtime) return;
 
     // Resolve tariff rate once per recording tick for both energy and vehicle readings
     const ratePerKwh = await this.tariffService.resolveCurrentRate();
 
     try {
-      await this.db.insertEnergyReading(this.latestRealtime, ratePerKwh);
+      await this.db.insertEnergyReading(
+        this.latestRealtime,
+        ratePerKwh,
+        intervalSeconds,
+      );
     } catch (error) {
       this.logger.error("Failed to write energy reading:", error);
     }
 
     try {
-      await this.recordChargeReadings(ratePerKwh);
+      await this.recordChargeReadings(ratePerKwh, intervalSeconds);
     } catch (error) {
       this.logger.error(
         "Failed to write charge reading:",
@@ -131,6 +136,7 @@ export class DataRecorder {
   // Measured values only; a meterless charging session records zero power.
   private async recordChargeReadings(
     ratePerKwh: number | null,
+    intervalSeconds: number,
   ): Promise<void> {
     if (!this.latestRealtime) return;
 
@@ -212,6 +218,7 @@ export class DataRecorder {
             gridContributionW,
             isHome,
             ratePerKwh,
+            intervalSeconds,
           })
         );
       },

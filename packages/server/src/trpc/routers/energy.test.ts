@@ -84,8 +84,8 @@ describe("Energy tRPC Router", () => {
     });
 
     it("returns recent readings from DB", async () => {
-      await db.insertEnergyReading(REALTIME);
-      await db.insertEnergyReading(REALTIME);
+      await db.insertEnergyReading(REALTIME, null, 60);
+      await db.insertEnergyReading(REALTIME, null, 60);
 
       const data = await caller.energy.history({});
       expect(data.readings).toHaveLength(2);
@@ -94,7 +94,7 @@ describe("Energy tRPC Router", () => {
     it("respects limit parameter", async () => {
       await Array.from({ length: 5 }).reduce(async (prev) => {
         await prev;
-        await db.insertEnergyReading(REALTIME);
+        await db.insertEnergyReading(REALTIME, null, 60);
       }, Promise.resolve());
 
       const data = await caller.energy.history({ limit: 2 });

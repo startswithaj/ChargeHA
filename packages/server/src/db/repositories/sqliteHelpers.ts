@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 
+export const READING_HOURS = sql.raw("(interval_seconds / 3600.0)");
+
 /**
  * Build a safe SQLite datetime modifier string for timezone offsets.
  * Validates the input is a finite number to prevent injection via sql.raw().

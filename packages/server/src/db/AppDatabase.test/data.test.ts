@@ -371,6 +371,7 @@ describe("AppDatabase", () => {
       gridContributionW: 2000,
       isHome: true,
       ratePerKwh: 25.5,
+      intervalSeconds: 60,
     };
 
     it("inserts and retrieves a vehicle charge reading", async () => {

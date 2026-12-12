@@ -26,15 +26,19 @@ describe("AppDatabase", () => {
 
   describe("energy readings", () => {
     it("inserts and retrieves energy readings", async () => {
-      await db.insertEnergyReading({
-        solarProductionW: 5000,
-        gridPowerW: -1200,
-        homeConsumptionW: 3800,
-        batteryPowerW: null,
-        batterySoc: null,
-        gridVoltageV: null,
-        lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      await db.insertEnergyReading(
+        {
+          solarProductionW: 5000,
+          gridPowerW: -1200,
+          homeConsumptionW: 3800,
+          batteryPowerW: null,
+          batterySoc: null,
+          gridVoltageV: null,
+          lastUpdated: "2024-01-01T00:00:00.000Z",
+        },
+        null,
+        60,
+      );
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(1);
@@ -46,24 +50,32 @@ describe("AppDatabase", () => {
     });
 
     it("returns readings in chronological order (oldest first)", async () => {
-      await db.insertEnergyReading({
-        solarProductionW: 1000,
-        gridPowerW: 0,
-        homeConsumptionW: 1000,
-        batteryPowerW: null,
-        batterySoc: null,
-        gridVoltageV: null,
-        lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
-      await db.insertEnergyReading({
-        solarProductionW: 2000,
-        gridPowerW: 0,
-        homeConsumptionW: 2000,
-        batteryPowerW: null,
-        batterySoc: null,
-        gridVoltageV: null,
-        lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      await db.insertEnergyReading(
+        {
+          solarProductionW: 1000,
+          gridPowerW: 0,
+          homeConsumptionW: 1000,
+          batteryPowerW: null,
+          batterySoc: null,
+          gridVoltageV: null,
+          lastUpdated: "2024-01-01T00:00:00.000Z",
+        },
+        null,
+        60,
+      );
+      await db.insertEnergyReading(
+        {
+          solarProductionW: 2000,
+          gridPowerW: 0,
+          homeConsumptionW: 2000,
+          batteryPowerW: null,
+          batterySoc: null,
+          gridVoltageV: null,
+          lastUpdated: "2024-01-01T00:00:00.000Z",
+        },
+        null,
+        60,
+      );
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(2);
@@ -74,15 +86,19 @@ describe("AppDatabase", () => {
     it("respects the limit parameter", async () => {
       await Array.from({ length: 5 }).reduce(async (prev, _, i) => {
         await prev;
-        await db.insertEnergyReading({
-          solarProductionW: i * 1000,
-          gridPowerW: 0,
-          homeConsumptionW: 0,
-          batteryPowerW: null,
-          batterySoc: null,
-          gridVoltageV: null,
-          lastUpdated: "2024-01-01T00:00:00.000Z",
-        });
+        await db.insertEnergyReading(
+          {
+            solarProductionW: i * 1000,
+            gridPowerW: 0,
+            homeConsumptionW: 0,
+            batteryPowerW: null,
+            batterySoc: null,
+            gridVoltageV: null,
+            lastUpdated: "2024-01-01T00:00:00.000Z",
+          },
+          null,
+          60,
+        );
       }, Promise.resolve());
 
       const readings = await db.getRecentReadings(3);
@@ -93,15 +109,19 @@ describe("AppDatabase", () => {
     });
 
     it("includes battery data when present", async () => {
-      await db.insertEnergyReading({
-        solarProductionW: 5000,
-        gridPowerW: 0,
-        homeConsumptionW: 3000,
-        batteryPowerW: -2000,
-        batterySoc: 75.5,
-        gridVoltageV: null,
-        lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      await db.insertEnergyReading(
+        {
+          solarProductionW: 5000,
+          gridPowerW: 0,
+          homeConsumptionW: 3000,
+          batteryPowerW: -2000,
+          batterySoc: 75.5,
+          gridVoltageV: null,
+          lastUpdated: "2024-01-01T00:00:00.000Z",
+        },
+        null,
+        60,
+      );
 
       const readings = await db.getRecentReadings(1);
       expect(readings[0].batteryPowerW).toBe(-2000);

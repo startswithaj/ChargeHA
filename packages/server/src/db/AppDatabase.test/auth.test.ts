@@ -280,15 +280,19 @@ describe("AppDatabase", () => {
 
   describe("prune methods", () => {
     it("pruneEnergyReadings does not delete recent entries", async () => {
-      await db.insertEnergyReading({
-        solarProductionW: 1000,
-        gridPowerW: 0,
-        homeConsumptionW: 1000,
-        batteryPowerW: null,
-        batterySoc: null,
-        gridVoltageV: null,
-        lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      await db.insertEnergyReading(
+        {
+          solarProductionW: 1000,
+          gridPowerW: 0,
+          homeConsumptionW: 1000,
+          batteryPowerW: null,
+          batterySoc: null,
+          gridVoltageV: null,
+          lastUpdated: "2024-01-01T00:00:00.000Z",
+        },
+        null,
+        60,
+      );
 
       await db.pruneEnergyReadings(30);
 
@@ -308,6 +312,7 @@ describe("AppDatabase", () => {
         solarContributionW: 5000,
         gridContributionW: 2000,
         isHome: true,
+        intervalSeconds: 60,
       });
 
       await db.pruneVehicleChargeReadings(30);
@@ -370,18 +375,40 @@ describe("AppDatabase", () => {
     });
 
     it("returns a summary after inserting a reading", async () => {
-      await db.insertEnergyReading({
-        solarProductionW: 5000,
-        gridPowerW: -1000,
-        homeConsumptionW: 4000,
+      await db.insertEnergyReading(
+        {
+          solarProductionW: 5000,
+          gridPowerW: -1000,
+          homeConsumptionW: 4000,
+          batteryPowerW: null,
+          batterySoc: null,
+          gridVoltageV: null,
+          lastUpdated: new Date().toISOString(),
+        },
+        null,
+        60,
+      );
+
+      const summary = await db.getTodayEnergySummary("UTC");
+      expect(summary).toBeDefined();
+    });
+
+    it("weights each reading by its own interval", async () => {
+      const reading = {
+        solarProductionW: 1200,
+        homeConsumptionW: 1200,
         batteryPowerW: null,
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: new Date().toISOString(),
-      });
+      };
+      await db.insertEnergyReading({ ...reading, gridPowerW: 600 }, null, 30);
+      await db.insertEnergyReading({ ...reading, gridPowerW: -600 }, null, 120);
 
       const summary = await db.getTodayEnergySummary("UTC");
-      expect(summary).toBeDefined();
+      expect(summary.solarWh).toBeCloseTo(50, 5);
+      expect(summary.gridImportWh).toBeCloseTo(5, 5);
+      expect(summary.gridExportWh).toBeCloseTo(20, 5);
     });
   });
 

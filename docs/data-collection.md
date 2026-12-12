@@ -201,6 +201,10 @@ The data recorder subscribes to `energy_update` events and writes to SQLite on a
 configurable interval (default **60 seconds**, read from
 `recording_interval_seconds`).
 
+Each row stores `interval_seconds`, the interval it was recorded at. Stats
+multiply power by it to get energy, so changing the interval does not skew
+history.
+
 ### Energy readings
 
 Every interval, inserts the latest realtime energy snapshot into the
@@ -208,7 +212,7 @@ Every interval, inserts the latest realtime energy snapshot into the
 `TariffService`):
 
 - `solar_production_w`, `grid_power_w`, `home_consumption_w`, `battery_power_w`,
-  `battery_soc`, `rate_per_kwh`.
+  `battery_soc`, `rate_per_kwh`, `interval_seconds`.
 
 ### Vehicle charge readings
 
@@ -231,7 +235,8 @@ the recorder calculates solar attribution and inserts a row into
 charging energy is tracked separately in stats.
 
 Each row stores: `vehicle_id`, `charge_power_w`, `charge_amps`, `battery_level`,
-`solar_contribution_w`, `grid_contribution_w`, `is_home`, `rate_per_kwh`.
+`solar_contribution_w`, `grid_contribution_w`, `is_home`, `rate_per_kwh`,
+`interval_seconds`.
 
 ### Data pruning
 
