@@ -50,11 +50,14 @@ export interface TestableAppDatabase {
 }
 
 export interface TestableDataRecorder {
-  record(): Promise<void>;
-  tick(): Promise<void>;
+  record(intervalSeconds: number): Promise<void>;
+  tick(intervalSeconds: number): Promise<void>;
   tickCount: number;
   scheduleNext(): void;
-  recordChargeReadings(ratePerKwh: number | null): Promise<void>;
+  recordChargeReadings(
+    ratePerKwh: number | null,
+    intervalSeconds: number,
+  ): Promise<void>;
 }
 
 export interface TestableOverseer {

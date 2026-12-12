@@ -102,6 +102,7 @@ export class VehicleRepository {
       gridContributionW: reading.gridContributionW,
       isHome: reading.isHome ? 1 : 0,
       ratePerKwh: reading.ratePerKwh ?? null,
+      intervalSeconds: reading.intervalSeconds,
     });
   }
 

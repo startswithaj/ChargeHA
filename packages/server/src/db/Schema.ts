@@ -22,6 +22,7 @@ export const energyReadings = sqliteTable("energy_readings", {
   // 1 when the energy adapter poll threw — EnergyPoller writes a zero-valued row
   // as a breadcrumb. Aggregation queries exclude these so failures do not skew totals.
   pollFailed: integer("poll_failed").notNull().default(0),
+  intervalSeconds: integer("interval_seconds").notNull().default(60),
 }, (table) => [
   index("idx_energy_readings_timestamp").on(table.timestamp),
 ]);
@@ -47,6 +48,7 @@ export const vehicleChargeReadings = sqliteTable("vehicle_charge_readings", {
   gridContributionW: real("grid_contribution_w").notNull(),
   isHome: integer("is_home").notNull().default(1),
   ratePerKwh: real("rate_per_kwh"),
+  intervalSeconds: integer("interval_seconds").notNull().default(60),
 }, (table) => [
   index("idx_vcr_vehicle_ts").on(table.vehicleId, table.timestamp),
   index("idx_vcr_timestamp").on(table.timestamp),

@@ -1,6 +1,6 @@
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { sql } from "drizzle-orm";
-import { sqliteTimezoneOffset } from "./sqliteHelpers.ts";
+import { READING_HOURS, sqliteTimezoneOffset } from "./sqliteHelpers.ts";
 
 export class StatsRepository {
   constructor(private db: BetterSQLite3Database) {}
@@ -36,12 +36,12 @@ export class StatsRepository {
       solar_savings_cents: number;
     }>(sql`SELECT
               strftime('%H', timestamp, ${offset}) AS bucket,
-              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS solar_wh,
-              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS grid_wh,
-              SUM(CASE WHEN is_home = 0 THEN charge_power_w * (60.0 / 3600.0) ELSE 0 END) AS away_wh,
-              SUM(charge_power_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * ${READING_HOURS} ELSE 0 END) AS solar_wh,
+              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * ${READING_HOURS} ELSE 0 END) AS grid_wh,
+              SUM(CASE WHEN is_home = 0 THEN charge_power_w * ${READING_HOURS} ELSE 0 END) AS away_wh,
+              SUM(charge_power_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
             WHERE date(timestamp, ${offset}) = ${date}${vehicleCondition}
             GROUP BY bucket
@@ -89,12 +89,12 @@ export class StatsRepository {
     }>(sql`SELECT
               CAST(strftime('%H', timestamp, ${offset}) AS INTEGER) * 4
                 + CAST(strftime('%M', timestamp, ${offset}) AS INTEGER) / 15 AS bucket,
-              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS solar_wh,
-              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS grid_wh,
-              SUM(CASE WHEN is_home = 0 THEN charge_power_w * (60.0 / 3600.0) ELSE 0 END) AS away_wh,
-              SUM(charge_power_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * ${READING_HOURS} ELSE 0 END) AS solar_wh,
+              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * ${READING_HOURS} ELSE 0 END) AS grid_wh,
+              SUM(CASE WHEN is_home = 0 THEN charge_power_w * ${READING_HOURS} ELSE 0 END) AS away_wh,
+              SUM(charge_power_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
             WHERE date(timestamp, ${offset}) = ${date}${vehicleCondition}
             GROUP BY bucket
@@ -144,12 +144,12 @@ export class StatsRepository {
       solar_savings_cents: number;
     }>(sql`SELECT
               strftime('%d', timestamp, ${offset}) AS bucket,
-              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS solar_wh,
-              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS grid_wh,
-              SUM(CASE WHEN is_home = 0 THEN charge_power_w * (60.0 / 3600.0) ELSE 0 END) AS away_wh,
-              SUM(charge_power_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * ${READING_HOURS} ELSE 0 END) AS solar_wh,
+              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * ${READING_HOURS} ELSE 0 END) AS grid_wh,
+              SUM(CASE WHEN is_home = 0 THEN charge_power_w * ${READING_HOURS} ELSE 0 END) AS away_wh,
+              SUM(charge_power_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
             WHERE strftime('%Y-%m', timestamp, ${offset}) = ${yearMonth}${vehicleCondition}
             GROUP BY bucket
@@ -197,12 +197,12 @@ export class StatsRepository {
       solar_savings_cents: number;
     }>(sql`SELECT
               strftime('%m', timestamp, ${offset}) AS bucket,
-              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS solar_wh,
-              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * (60.0 / 3600.0) ELSE 0 END) AS grid_wh,
-              SUM(CASE WHEN is_home = 0 THEN charge_power_w * (60.0 / 3600.0) ELSE 0 END) AS away_wh,
-              SUM(charge_power_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(CASE WHEN is_home = 1 THEN solar_contribution_w * ${READING_HOURS} ELSE 0 END) AS solar_wh,
+              SUM(CASE WHEN is_home = 1 THEN grid_contribution_w * ${READING_HOURS} ELSE 0 END) AS grid_wh,
+              SUM(CASE WHEN is_home = 0 THEN charge_power_w * ${READING_HOURS} ELSE 0 END) AS away_wh,
+              SUM(charge_power_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
             WHERE strftime('%Y', timestamp, ${offset}) = ${yearStr}${vehicleCondition}
             GROUP BY bucket
@@ -237,8 +237,8 @@ export class StatsRepository {
       cost_cents: number;
     }>(sql`SELECT
               rate_per_kwh,
-              SUM(MAX(grid_power_w, 0) * (60.0 / 3600.0)) AS grid_wh,
-              SUM(MAX(grid_power_w, 0) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100) AS cost_cents
+              SUM(MAX(grid_power_w, 0) * ${READING_HOURS}) AS grid_wh,
+              SUM(MAX(grid_power_w, 0) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100) AS cost_cents
             FROM energy_readings
             WHERE rate_per_kwh IS NOT NULL
               AND date(timestamp, ${offset}) >= ${startDate}
@@ -280,12 +280,12 @@ export class StatsRepository {
       solar_savings_cents: number;
     }>(sql`SELECT
               strftime('%H', timestamp, ${offset}) AS bucket,
-              SUM(solar_production_w * (60.0 / 3600.0)) AS solar_production_wh,
-              SUM(MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0)) AS solar_wh,
-              SUM(MAX(grid_power_w, 0) * (60.0 / 3600.0)) AS grid_wh,
-              SUM(home_consumption_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(solar_production_w * ${READING_HOURS}) AS solar_production_wh,
+              SUM(MIN(solar_production_w, home_consumption_w) * ${READING_HOURS}) AS solar_wh,
+              SUM(MAX(grid_power_w, 0) * ${READING_HOURS}) AS grid_wh,
+              SUM(home_consumption_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
             WHERE date(timestamp, ${offset}) = ${date}
             GROUP BY bucket
@@ -328,12 +328,12 @@ export class StatsRepository {
     }>(sql`SELECT
               CAST(strftime('%H', timestamp, ${offset}) AS INTEGER) * 4
                 + CAST(strftime('%M', timestamp, ${offset}) AS INTEGER) / 15 AS bucket,
-              SUM(solar_production_w * (60.0 / 3600.0)) AS solar_production_wh,
-              SUM(MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0)) AS solar_wh,
-              SUM(MAX(grid_power_w, 0) * (60.0 / 3600.0)) AS grid_wh,
-              SUM(home_consumption_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(solar_production_w * ${READING_HOURS}) AS solar_production_wh,
+              SUM(MIN(solar_production_w, home_consumption_w) * ${READING_HOURS}) AS solar_wh,
+              SUM(MAX(grid_power_w, 0) * ${READING_HOURS}) AS grid_wh,
+              SUM(home_consumption_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
             WHERE date(timestamp, ${offset}) = ${date}
             GROUP BY bucket
@@ -378,12 +378,12 @@ export class StatsRepository {
       solar_savings_cents: number;
     }>(sql`SELECT
               strftime('%d', timestamp, ${offset}) AS bucket,
-              SUM(solar_production_w * (60.0 / 3600.0)) AS solar_production_wh,
-              SUM(MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0)) AS solar_wh,
-              SUM(MAX(grid_power_w, 0) * (60.0 / 3600.0)) AS grid_wh,
-              SUM(home_consumption_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(solar_production_w * ${READING_HOURS}) AS solar_production_wh,
+              SUM(MIN(solar_production_w, home_consumption_w) * ${READING_HOURS}) AS solar_wh,
+              SUM(MAX(grid_power_w, 0) * ${READING_HOURS}) AS grid_wh,
+              SUM(home_consumption_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
             WHERE strftime('%Y-%m', timestamp, ${offset}) = ${yearMonth}
             GROUP BY bucket
@@ -426,12 +426,12 @@ export class StatsRepository {
       solar_savings_cents: number;
     }>(sql`SELECT
               strftime('%m', timestamp, ${offset}) AS bucket,
-              SUM(solar_production_w * (60.0 / 3600.0)) AS solar_production_wh,
-              SUM(MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0)) AS solar_wh,
-              SUM(MAX(grid_power_w, 0) * (60.0 / 3600.0)) AS grid_wh,
-              SUM(home_consumption_w * (60.0 / 3600.0)) AS total_wh,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
-              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * (60.0 / 3600.0) / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
+              SUM(solar_production_w * ${READING_HOURS}) AS solar_production_wh,
+              SUM(MIN(solar_production_w, home_consumption_w) * ${READING_HOURS}) AS solar_wh,
+              SUM(MAX(grid_power_w, 0) * ${READING_HOURS}) AS grid_wh,
+              SUM(home_consumption_w * ${READING_HOURS}) AS total_wh,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
+              SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
             WHERE strftime('%Y', timestamp, ${offset}) = ${yearStr}
             GROUP BY bucket
@@ -459,7 +459,7 @@ export class StatsRepository {
     }>(sql`SELECT
               CAST(strftime('%H', timestamp, ${offset}) AS INTEGER) * 4
                 + CAST(strftime('%M', timestamp, ${offset}) AS INTEGER) / 15 AS bucket,
-              SUM(solar_production_w * (60.0 / 3600.0)) AS solar_production_wh
+              SUM(solar_production_w * ${READING_HOURS}) AS solar_production_wh
             FROM energy_readings
             WHERE date(timestamp, ${offset}) = ${date}
             GROUP BY bucket
@@ -488,7 +488,7 @@ export class StatsRepository {
     }>(sql`SELECT
               CAST(strftime('%d', timestamp, ${offset}) AS INTEGER) AS day,
               CAST(strftime('%H', timestamp, ${offset}) AS INTEGER) / 6 AS quarter,
-              SUM(solar_production_w * (60.0 / 3600.0)) AS solar_production_wh
+              SUM(solar_production_w * ${READING_HOURS}) AS solar_production_wh
             FROM energy_readings
             WHERE strftime('%Y-%m', timestamp, ${offset}) = ${yearMonth}
             GROUP BY day, quarter
@@ -512,7 +512,7 @@ export class StatsRepository {
       solar_production_wh: number;
     }>(sql`SELECT
               CAST(strftime('%W', timestamp, ${offset}) AS INTEGER) AS week,
-              SUM(solar_production_w * (60.0 / 3600.0)) AS solar_production_wh
+              SUM(solar_production_w * ${READING_HOURS}) AS solar_production_wh
             FROM energy_readings
             WHERE strftime('%Y', timestamp, ${offset}) = ${yearStr}
             GROUP BY week

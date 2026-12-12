@@ -76,6 +76,7 @@ export interface VehicleChargeReadingInput {
   gridContributionW: number;
   isHome: boolean;
   ratePerKwh?: number | null;
+  intervalSeconds: number;
 }
 
 export interface VehiclePollLogInput {

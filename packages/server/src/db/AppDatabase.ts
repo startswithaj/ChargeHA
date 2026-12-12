@@ -149,9 +149,14 @@ export class AppDatabase {
   // ---- Energy ----
   async insertEnergyReading(
     realtime: EnergyData,
-    ratePerKwh?: number | null,
+    ratePerKwh: number | null,
+    intervalSeconds: number,
   ): Promise<void> {
-    return await this.energy.insertEnergyReading(realtime, ratePerKwh);
+    return await this.energy.insertEnergyReading(
+      realtime,
+      ratePerKwh,
+      intervalSeconds,
+    );
   }
   async getRecentReadings(
     limit = 60,

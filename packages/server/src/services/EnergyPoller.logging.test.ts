@@ -63,7 +63,7 @@ describe("EnergyPoller — genuine failure observability", () => {
     await recorder.stop();
     try {
       await testable(poller).poll();
-      await testable(recorder).record();
+      await testable(recorder).record(60);
 
       expect(failures).toEqual([message]);
       expect(poller.getRealtimeSnapshot().realtime).toMatchObject({

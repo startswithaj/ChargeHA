@@ -7,6 +7,11 @@ import { createCallerFactory } from "../trpc.ts";
 import { StatsService } from "../../services/StatsService.ts";
 import type { TrpcContext } from "../trpc.ts";
 import { throwingMock } from "../../test-helpers/throwingMock.ts";
+import type {
+  EnergyBucket,
+  StatsBucket,
+  StatsResponse,
+} from "@chargeha/shared";
 
 describe("Stats tRPC Router", () => {
   const createCaller = createCallerFactory(appRouter);
@@ -37,6 +42,7 @@ describe("Stats tRPC Router", () => {
       solarW?: number;
       gridW?: number;
       rateCents?: number | null;
+      intervalSeconds?: number;
     },
   ): Promise<void> => {
     const solar = opts.solarW ?? 0;
@@ -50,6 +56,7 @@ describe("Stats tRPC Router", () => {
       gridContributionW: grid,
       isHome: true,
       ratePerKwh: opts.rateCents ?? null,
+      intervalSeconds: opts.intervalSeconds ?? 60,
     });
     // deno-lint-ignore no-explicit-any
     const sqlite = (db as any).sqlite;
@@ -70,6 +77,7 @@ describe("Stats tRPC Router", () => {
       gridW?: number;
       homeW?: number;
       rateCents?: number | null;
+      intervalSeconds?: number;
     },
   ): Promise<void> => {
     const solar = opts.solarW ?? 0;
@@ -86,6 +94,7 @@ describe("Stats tRPC Router", () => {
         lastUpdated: "2024-01-01T00:00:00.000Z",
       },
       opts.rateCents ?? null,
+      opts.intervalSeconds ?? 60,
     );
     // deno-lint-ignore no-explicit-any
     const sqlite = (db as any).sqlite;
@@ -539,6 +548,82 @@ describe("Stats tRPC Router", () => {
 
       const bucket40 = data.energyBuckets[40];
       expect(bucket40.costCents).toBeCloseTo(300, 1);
+    });
+  });
+
+  describe("Recording interval weighting", () => {
+    // 1200 W / 600 W over 30s + 120s = 50 Wh / 25 Wh; a flat 60s gives 40 / 20.
+    const seedMixedIntervals = async (day: string): Promise<void> => {
+      const rows = [
+        { timestamp: `${day} 10:00:00`, intervalSeconds: 30 },
+        { timestamp: `${day} 10:01:00`, intervalSeconds: 120 },
+      ];
+      await rows.reduce(async (prev, row) => {
+        await prev;
+        const reading = { ...row, solarW: 1200, gridW: 600, rateCents: 30 };
+        await insertReading(db, reading);
+        await insertEnergyReading(db, reading);
+      }, Promise.resolve());
+    };
+
+    const expectWeighted = (
+      bucket: StatsBucket,
+      energyBucket: EnergyBucket,
+    ): void => {
+      expect(bucket.solarWh).toBeCloseTo(50, 1);
+      expect(bucket.gridWh).toBeCloseTo(25, 1);
+      expect(bucket.totalWh).toBeCloseTo(75, 1);
+      expect(bucket.costCents).toBeCloseTo(75, 1);
+      expect(energyBucket.solarProductionWh).toBeCloseTo(50, 1);
+      expect(energyBucket.solarWh).toBeCloseTo(50, 1);
+      expect(energyBucket.gridWh).toBeCloseTo(25, 1);
+      expect(energyBucket.totalWh).toBeCloseTo(75, 1);
+      expect(energyBucket.costCents).toBeCloseTo(75, 1);
+      expect(energyBucket.solarSavingsCents).toBeCloseTo(150, 1);
+    };
+
+    const peakSolarKwh = (data: StatsResponse): number =>
+      Math.max(...data.solarProductionLine.map((p) => p.solarProductionKwh));
+
+    it("weights hourly day stats by each row's interval", async () => {
+      await seedMixedIntervals("2026-03-01");
+
+      const data = await caller.stats.day({ date: "2026-03-01" });
+
+      expectWeighted(data.buckets[10], data.energyBuckets[10]);
+      expect(data.evSolarSavingsCents).toBeCloseTo(150, 1);
+      expect(data.solarSavingsCents).toBeCloseTo(300, 1);
+      expect(data.tariffBreakdown?.[0].gridWh).toBeCloseTo(25, 1);
+      expect(data.tariffBreakdown?.[0].costCents).toBeCloseTo(75, 1);
+    });
+
+    it("weights 15m day stats by each row's interval", async () => {
+      await seedMixedIntervals("2026-03-01");
+
+      const data = await caller.stats.day({
+        date: "2026-03-01",
+        resolution: "15m",
+      });
+
+      expectWeighted(data.buckets[40], data.energyBuckets[40]);
+    });
+
+    it("weights month stats by each row's interval", async () => {
+      await seedMixedIntervals("2026-03-01");
+
+      const data = await caller.stats.month({ year: 2026, month: 3 });
+
+      expectWeighted(data.buckets[0], data.energyBuckets[0]);
+      expect(peakSolarKwh(data)).toBeCloseTo(0.2, 2);
+    });
+
+    it("weights year stats by each row's interval", async () => {
+      await seedMixedIntervals("2026-03-01");
+
+      const data = await caller.stats.year({ year: 2026 });
+
+      expectWeighted(data.buckets[2], data.energyBuckets[2]);
+      expect(peakSolarKwh(data)).toBeCloseTo(0.22, 2);
     });
   });
 });
