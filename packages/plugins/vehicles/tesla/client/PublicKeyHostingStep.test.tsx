@@ -308,6 +308,25 @@ describe("PublicKeyHostingStep", () => {
 
   // ---- API calls ----
 
+  it("No flow: keeps the scheme's slashes while the domain is typed", async () => {
+    renderWithProviders(<StepNextHarness def={publicKeyHostingStep} />);
+
+    fireEvent.click(screen.getByLabelText("No, not internet accessible"));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Host on FleetKey.net")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByLabelText("Host on FleetKey.net"));
+
+    const input = await waitFor(() =>
+      screen.getByPlaceholderText("https://example.com") as HTMLInputElement
+    );
+    Array.from("https://abc12.fleetkey.net").forEach((key) => {
+      fireEvent.change(input, { target: { value: input.value + key } });
+    });
+
+    expect(input.value).toBe("https://abc12.fleetkey.net");
+  });
+
   it("No flow: verify saves domain to tesla config before checking", async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
