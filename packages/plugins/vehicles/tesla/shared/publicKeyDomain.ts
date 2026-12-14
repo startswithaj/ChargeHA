@@ -10,3 +10,15 @@ export function resolvePublicKeyDomain(
   if (hosting === "tunnel") return tunnelUrl;
   return savedDomain || null;
 }
+
+// Tesla requires https, and registration strips only a well-formed `https?://`.
+// Call on submit only: trimming trailing slashes per keystroke eats the `//`.
+export function normalizeKeyDomain(input: string): string {
+  const trimmed = input.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  const repaired = trimmed.replace(/^(https?):(?!\/\/)/i, "$1://");
+  const withScheme = /^https?:\/\//i.test(repaired)
+    ? repaired
+    : `https://${repaired}`;
+  return withScheme.replace(/^https?:\/\//i, "https://");
+}

@@ -553,4 +553,13 @@ the same type. Local test rigs live in `devtools/sap-ocpp-simulator/` and
     </td>
     <td>Tesla Powerwall 2 via Gateway (Local) Plugin</td>
   </tr>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://github.com/henryhu666">
+        <img src="https://images.weserv.nl/?url=github.com/henryhu666.png&mask=circle&w=64" width="64" alt="henryhu666"/>
+        <br /><sub><b>henryhu666</b></sub>
+      </a>
+    </td>
+    <td>Tesla key domain fix</td>
+  </tr>
 </table>

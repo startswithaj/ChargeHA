@@ -1,6 +1,9 @@
 import { describe, it } from "@std/testing/bdd";
 import { expect } from "@std/expect";
-import { resolvePublicKeyDomain } from "./publicKeyDomain.ts";
+import {
+  normalizeKeyDomain,
+  resolvePublicKeyDomain,
+} from "./publicKeyDomain.ts";
 
 describe("resolvePublicKeyDomain", () => {
   it("returns the saved domain in custom mode", () => {
@@ -38,5 +41,60 @@ describe("resolvePublicKeyDomain", () => {
     expect(resolvePublicKeyDomain("", "https://example.com", null)).toBe(
       "https://example.com",
     );
+  });
+});
+
+describe("normalizeKeyDomain", () => {
+  it("keeps an https origin as-is", () => {
+    expect(normalizeKeyDomain("https://example.com")).toBe(
+      "https://example.com",
+    );
+  });
+
+  it("adds https:// to a bare domain", () => {
+    expect(normalizeKeyDomain("example.com")).toBe("https://example.com");
+  });
+
+  it("adds https:// to a host that merely starts with http", () => {
+    expect(normalizeKeyDomain("httpbin.org")).toBe("https://httpbin.org");
+  });
+
+  it("repairs a scheme whose slashes were lost", () => {
+    expect(normalizeKeyDomain("https:example.com")).toBe(
+      "https://example.com",
+    );
+  });
+
+  it("strips trailing slashes", () => {
+    expect(normalizeKeyDomain("https://example.com///")).toBe(
+      "https://example.com",
+    );
+  });
+
+  it("trims surrounding whitespace", () => {
+    expect(normalizeKeyDomain("  example.com  ")).toBe("https://example.com");
+  });
+
+  it("upgrades http to https, which Tesla requires", () => {
+    expect(normalizeKeyDomain("http://example.com")).toBe(
+      "https://example.com",
+    );
+  });
+
+  it("lowercases a capitalised scheme", () => {
+    expect(normalizeKeyDomain("Https://example.com")).toBe(
+      "https://example.com",
+    );
+  });
+
+  it("returns an empty string for empty input", () => {
+    expect(normalizeKeyDomain("")).toBe("");
+    expect(normalizeKeyDomain("   ")).toBe("");
+  });
+
+  it("produces a value the registration scheme-strip can handle", () => {
+    // Mirrors the scheme strip in TeslaService.registerPartner.
+    const normalized = normalizeKeyDomain("https:example.com");
+    expect(normalized.replace(/^https?:\/\//, "")).toBe("example.com");
   });
 });
