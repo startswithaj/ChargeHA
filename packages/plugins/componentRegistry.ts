@@ -25,6 +25,7 @@ import { SigenergyLocalConfig } from "./energy/sigenergy-local/client/SigenergyL
 import { EnphaseLocalConfig } from "./energy/enphase-local/client/EnphaseLocalConfig.tsx";
 import { GoodweSemsConfig } from "./energy/goodwe-sems/client/GoodweSemsConfig.tsx";
 import { Powerwall2LocalConfig } from "./energy/powerwall2-local/client/Powerwall2LocalConfig.tsx";
+import { SungrowConfig } from "./energy/sungrow-isolarcloud/client/SungrowConfig.tsx";
 import { TapoSettings } from "./chargers/tapo/client/TapoSettings.tsx";
 import { OcppSettings } from "./chargers/ocpp/client/OcppSettings.tsx";
 import { SimulatedChargerSettings } from "./chargers/simulated/client/SimulatedChargerSettings.tsx";
@@ -55,6 +56,10 @@ import {
   powerwall2LocalWizardSteps,
 } from "./energy/powerwall2-local/client/wizardSteps.ts";
 import {
+  sungrowOption,
+  sungrowWizardSteps,
+} from "./energy/sungrow-isolarcloud/client/wizardSteps.ts";
+import {
   simulatedEnergyOption,
   simulatedEnergyWizardSteps,
 } from "./energy/simulated/client/wizardSteps.ts";
@@ -83,6 +88,7 @@ export const energyPluginOptions: EnergyPluginOption[] = [
   enphaseLocalOption,
   goodweSemsOption,
   powerwall2LocalOption,
+  sungrowOption,
   simulatedEnergyOption,
 ];
 
@@ -120,6 +126,7 @@ export const energyPluginSteps: Record<string, PluginStepDef[]> = {
   enphase_local: enphaseLocalWizardSteps,
   goodwe_sems: goodweSemsWizardSteps,
   powerwall2_local: powerwall2LocalWizardSteps,
+  sungrow_isolarcloud: sungrowWizardSteps,
   simulated_energy: simulatedEnergyWizardSteps,
 };
 
@@ -147,6 +154,7 @@ export const pluginSettingsComponents: Record<
   "enphase-local-config": EnphaseLocalConfig,
   "goodwe-sems-config": GoodweSemsConfig,
   "powerwall2-local-config": Powerwall2LocalConfig,
+  "sungrow-isolarcloud-config": SungrowConfig,
   "simulated-energy-config": SimulatedEnergyConfig,
   "tapo-settings": TapoSettings,
   "ocpp-settings": OcppSettings,
