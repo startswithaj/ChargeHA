@@ -6,12 +6,6 @@ import {
 } from "node:crypto";
 import { Buffer } from "node:buffer";
 
-// Only the Australian gateway has been tested. iSolarCloud runs one gateway per
-// region (China, international, Europe, India); add them, with a region setting,
-// as users on those servers confirm the plugin works. China's gateway also
-// expects plant detail requests without func_code "5".
-export const SUNGROW_HOST = "https://augateway.isolarcloud.com";
-
 // App-level constants identifying the web client to iSolarCloud. These are not
 // per-user secrets — they are the same for every caller of this API.
 export const APP_KEY = "B0455FBE7AA0328DB57B59AA729F05D8";

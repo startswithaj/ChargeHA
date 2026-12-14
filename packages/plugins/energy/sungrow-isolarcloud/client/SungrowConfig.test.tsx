@@ -43,6 +43,7 @@ vi.mock("./trpc.ts", () => ({
           getConfig: {
             useQuery: () => ({
               data: {
+                sungrowRegion: "australia",
                 sungrowEmail: "owner@example.com",
                 sungrowPassword: "secret",
                 sungrowPsId: "1234567",
@@ -64,6 +65,7 @@ vi.mock("./trpc.ts", () => ({
 
 describe("SungrowConfig", () => {
   const saved = {
+    region: "australia",
     email: "owner@example.com",
     password: "secret",
     psId: "1234567",
@@ -106,6 +108,12 @@ describe("SungrowConfig", () => {
       "password",
     );
     expect(screen.getByLabelText("Plant ID")).toHaveValue("1234567");
+  });
+
+  it("offers the server region as a dropdown with Australia selected", () => {
+    renderWithHost();
+
+    expect(screen.getByRole("combobox")).toHaveTextContent("Australia");
   });
 
   it("fills the plant ID from Load Plants and saves it through the host Save", () => {

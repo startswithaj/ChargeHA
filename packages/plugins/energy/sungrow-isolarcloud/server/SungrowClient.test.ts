@@ -37,7 +37,7 @@ describe("SungrowClient", () => {
   }
 
   function makeClient() {
-    return new SungrowClient("a@b.c", "pw", undefined, () => KEY);
+    return new SungrowClient("australia", "a@b.c", "pw", undefined, () => KEY);
   }
 
   let stub: { calls: string[]; restore: () => void } | null = null;

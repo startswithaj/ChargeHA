@@ -54,6 +54,7 @@ describe("SungrowForm", () => {
   const renderForm = () =>
     renderWithProviders(
       <SungrowForm
+        initialRegion="australia"
         initialEmail="owner@example.com"
         initialPsId=""
         onTestedChange={vi.fn()}
@@ -106,6 +107,7 @@ describe("SungrowForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load Plants" }));
 
     expect(mocks.listPlantsMutate).toHaveBeenCalledWith({
+      region: "australia",
       email: "owner@example.com",
       password: "secret",
     });
@@ -156,6 +158,7 @@ describe("SungrowForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Test Connection" }));
 
     expect(mocks.testMutate).toHaveBeenCalledWith({
+      region: "australia",
       email: "owner@example.com",
       password: "secret",
       psId: "1234567",
@@ -173,6 +176,7 @@ describe("SungrowForm", () => {
   describe("tested connection", () => {
     type OnSuccess = (data: { success: boolean }) => void;
     const tested = {
+      region: "australia",
       email: "owner@example.com",
       password: "secret",
       psId: "1234567",
@@ -183,6 +187,7 @@ describe("SungrowForm", () => {
       setPlants([{ psId: "1234567", name: "Home" }]);
       renderWithProviders(
         <SungrowForm
+          initialRegion="australia"
           initialEmail="owner@example.com"
           initialPsId=""
           onTestedChange={onTestedChange}

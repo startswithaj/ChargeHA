@@ -5,8 +5,8 @@ import {
   buildHeaders,
   randomAesKey,
   randomNonce,
-  SUNGROW_HOST,
 } from "./SungrowProtocol.ts";
+import { SUNGROW_REGIONS, type SungrowRegion } from "../shared/regions.ts";
 
 export class SungrowAuthError extends Error {
   constructor(message: string, cause?: Error) {
@@ -56,12 +56,17 @@ export class SungrowClient {
   private passwordRejected = false;
   private loginInFlight: Promise<void> | null = null;
 
+  private readonly host: string;
+
   constructor(
+    region: SungrowRegion,
     private readonly email: string,
     private readonly password: string,
     private readonly log?: ClientLog,
     private readonly keyFactory: () => string = randomAesKey,
-  ) {}
+  ) {
+    this.host = SUNGROW_REGIONS[region];
+  }
 
   private common(): Record<string, unknown> {
     return {
@@ -94,7 +99,7 @@ export class SungrowClient {
     signal?: AbortSignal,
   ): Promise<string> {
     try {
-      const res = await fetch(`${SUNGROW_HOST}${path}`, {
+      const res = await fetch(`${this.host}${path}`, {
         method: "POST",
         headers: buildHeaders(key, this.userId),
         body: aesEncrypt(body, key),

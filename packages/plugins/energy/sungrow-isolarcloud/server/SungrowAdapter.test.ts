@@ -112,7 +112,7 @@ describe("SungrowAdapter", () => {
         })) as typeof fetch;
     try {
       const adapter = new SungrowAdapter(
-        new SungrowClient("a@b.c", "pw"),
+        new SungrowClient("australia", "a@b.c", "pw"),
         "1234567",
       );
       const poll = new AbortController();

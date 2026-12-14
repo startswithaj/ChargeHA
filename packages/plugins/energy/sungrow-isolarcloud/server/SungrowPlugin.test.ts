@@ -33,11 +33,12 @@ describe("SungrowPlugin", () => {
     );
   });
 
-  it("builds an adapter when config is complete", async () => {
+  it("builds an adapter when config is complete, even with an unknown saved region", async () => {
     const plugin = new SungrowPlugin(
       makeDeps({
         email: "a@b.c",
         password: "pw",
+        region: "mars",
         ps_id: "1234567",
       }),
     );
@@ -51,6 +52,7 @@ describe("SungrowPlugin", () => {
     globalThis.fetch = () => Promise.reject(new Error("network down"));
     try {
       const result = await plugin.listPlants({
+        region: "australia",
         email: "a@b.c",
         password: "pw",
       });

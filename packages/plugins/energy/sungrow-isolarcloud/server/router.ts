@@ -4,8 +4,10 @@ import { SUNGROW_SECRET_KEYS, sungrowConfigDef } from "./config.ts";
 import { createPluginConfigProcedures } from "../../../createPluginConfigProcedures.ts";
 import type { PluginDependencies } from "@chargeha/server/bootstrap/PluginDependencies";
 import type { SungrowPlugin } from "./SungrowPlugin.ts";
+import { sungrowRegionSchema } from "../shared/regions.ts";
 
 const credentialsInput = z.object({
+  region: sungrowRegionSchema,
   email: z.string(),
   password: z.string(),
 });

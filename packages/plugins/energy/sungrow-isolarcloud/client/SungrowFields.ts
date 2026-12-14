@@ -1,8 +1,18 @@
 import type { inferRouterInputs } from "@trpc/server";
 import type { SungrowAppRouter } from "../routerType.ts";
 import type { PluginConfigField } from "../../../hostUi.ts";
+import { parseRegion, SUNGROW_REGIONS } from "../shared/regions.ts";
 
 export const SUNGROW_FIELDS: PluginConfigField[] = [
+  {
+    key: "sungrowRegion",
+    label: "Server region",
+    help: "The iSolarCloud server your account is on.",
+    options: Object.keys(SUNGROW_REGIONS).map((value) => ({
+      value,
+      label: value[0].toUpperCase() + value.slice(1),
+    })),
+  },
   {
     key: "sungrowEmail",
     label: "Email",
@@ -36,6 +46,7 @@ export type SungrowConnection = inferRouterInputs<
 export const connectionFrom = (
   values: Record<string, string>,
 ): SungrowConnection => ({
+  region: parseRegion(values.sungrowRegion),
   email: values.sungrowEmail ?? "",
   password: values.sungrowPassword ?? "",
   psId: values.sungrowPsId ?? "",
@@ -48,4 +59,7 @@ export const sameConnection = (
   a: SungrowConnection | undefined,
   b: SungrowConnection,
 ): boolean =>
-  a?.email === b.email && a.password === b.password && a.psId === b.psId;
+  a !== undefined &&
+  (Object.keys(b) as Array<keyof SungrowConnection>).every((k) =>
+    a[k] === b[k]
+  );

@@ -12,13 +12,15 @@ import {
 import { SungrowTestRow } from "./SungrowTestRow.tsx";
 
 export function SungrowForm(
-  { initialEmail, initialPsId, onTestedChange }: {
+  { initialRegion, initialEmail, initialPsId, onTestedChange }: {
+    initialRegion: string;
     initialEmail: string;
     initialPsId: string;
     onTestedChange: (connection: SungrowConnection | null) => void;
   },
 ): JSX.Element {
   const [values, setValues] = useState<Record<string, string>>({
+    sungrowRegion: initialRegion,
     sungrowEmail: initialEmail,
     sungrowPassword: "",
     sungrowPsId: initialPsId,

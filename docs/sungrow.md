@@ -11,8 +11,9 @@ at either end stops the readings.
 ## What it works with
 
 Any Sungrow inverter registered in iSolarCloud on the **Australian** server
-(`augateway.isolarcloud.com`). Accounts on other iSolarCloud regions are not
-supported yet.
+(`augateway.isolarcloud.com`). The **Server region** setting lists only
+Australia for now; other iSolarCloud regions will be added to it once they have
+been tested.
 
 It has been tested on a solar-only plant, with no Sungrow meter and no battery.
 On that plant iSolarCloud reports solar production, and nothing for grid, home
@@ -42,8 +43,9 @@ charging earlier.
 
 1. In the setup wizard, choose **Sungrow (Cloud / iSolarCloud)** as your energy
    source.
-2. Enter the email address and password for your iSolarCloud account — the same
-   credentials as the iSolarCloud app.
+2. Leave **Server region** on Australia, then enter the email address and
+   password for your iSolarCloud account — the same credentials as the
+   iSolarCloud app.
 3. Click **Load Plants**. ChargeHA logs in and lists every plant on the account.
 4. Click **Use** next to your plant.
 5. Click **Test Connection**. It confirms the login works and that the plant's

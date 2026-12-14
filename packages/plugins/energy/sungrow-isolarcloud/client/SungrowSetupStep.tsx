@@ -38,6 +38,7 @@ export const sungrowSetupStep: PluginStepDef = {
 
     const save = async (v: SungrowConnection) => {
       await saveMutation.mutateAsync({
+        sungrowRegion: v.region,
         sungrowEmail: v.email,
         sungrowPassword: v.password,
         sungrowPsId: v.psId,
@@ -50,6 +51,7 @@ export const sungrowSetupStep: PluginStepDef = {
       view: (
         <div className={styles.stepContainer}>
           <SungrowForm
+            initialRegion={config.sungrowRegion}
             initialEmail={config.sungrowEmail}
             initialPsId={config.sungrowPsId}
             onTestedChange={setValidated}

@@ -88,6 +88,7 @@ describe("sungrowSetupStep", () => {
     vi.clearAllMocks();
     mocks.saveAsync.mockResolvedValue(undefined);
     mocks.config = {
+      sungrowRegion: "australia",
       sungrowEmail: "owner@example.com",
       sungrowPassword: "saved-secret",
       sungrowPsId: "1234567",
@@ -129,6 +130,7 @@ describe("sungrowSetupStep", () => {
     });
 
     expect(mocks.saveAsync).toHaveBeenCalledWith({
+      sungrowRegion: "australia",
       sungrowEmail: "owner@example.com",
       sungrowPassword: "secret",
       sungrowPsId: "1234567",

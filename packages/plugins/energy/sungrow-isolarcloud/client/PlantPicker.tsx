@@ -1,6 +1,7 @@
 import { Button } from "@radix-ui/themes";
 import { DiscoveryResultList, FormError } from "../../../hostUi.ts";
 import { trpc } from "./trpc.ts";
+import type { SungrowRegion } from "../shared/regions.ts";
 
 interface PlantOption {
   id: string;
@@ -9,7 +10,8 @@ interface PlantOption {
 
 /** Load Plants plus the list it fills; picking a plant sets the plant ID. */
 export function PlantPicker(
-  { email, password, psId, onSelect }: {
+  { region, email, password, psId, onSelect }: {
+    region: SungrowRegion;
     email: string;
     password: string;
     psId: string;
@@ -32,7 +34,7 @@ export function PlantPicker(
           size="2"
           variant="soft"
           disabled={!email || !password || listPlants.isPending}
-          onClick={() => listPlants.mutate({ email, password })}
+          onClick={() => listPlants.mutate({ region, email, password })}
         >
           {listPlants.isPending ? "Loading..." : "Load Plants"}
         </Button>
