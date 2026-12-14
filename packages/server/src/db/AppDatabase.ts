@@ -41,6 +41,7 @@ import type {
   CreateScheduleInput,
   CreateSessionInput,
   CreateTariffPeriodInput,
+  EnergyReadingInput,
   EnergySummary,
   LocalUserRow,
   OidcConfigRow,
@@ -147,11 +148,8 @@ export class AppDatabase {
   }
 
   // ---- Energy ----
-  async insertEnergyReading(
-    realtime: EnergyData,
-    ratePerKwh?: number | null,
-  ): Promise<void> {
-    return await this.energy.insertEnergyReading(realtime, ratePerKwh);
+  async insertEnergyReading(reading: EnergyReadingInput): Promise<void> {
+    return await this.energy.insertEnergyReading(reading);
   }
   async getRecentReadings(
     limit = 60,

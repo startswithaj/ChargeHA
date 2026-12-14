@@ -3,6 +3,7 @@ import { expect } from "@std/expect";
 import { AppDatabase } from "../db/AppDatabase.ts";
 import { EnergyPoller } from "./EnergyPoller.ts";
 import { DataRecorder } from "./DataRecorder.ts";
+import { ConfigService } from "./ConfigService.ts";
 import { TypedEventEmitter } from "./TypedEventEmitter.ts";
 import type { EnergyAdapterManager } from "./EnergyAdapterManager.ts";
 import type { ChargingPointManager } from "./ChargingPointManager.ts";
@@ -11,6 +12,7 @@ import type { TariffService } from "./TariffService.ts";
 import { Logger } from "../lib/Logger.ts";
 import { testable } from "../test-helpers/Testable.ts";
 import { throwingMock } from "../test-helpers/throwingMock.ts";
+import { TEST_INTERVAL_SECONDS } from "../test-helpers/readingInputs.ts";
 
 describe("EnergyPoller — genuine failure observability", () => {
   it("preserves Logs, recorded failure rows and events for a genuine poll error", async () => {
@@ -51,6 +53,12 @@ describe("EnergyPoller — genuine failure observability", () => {
 
     const recorder = new DataRecorder(
       db,
+      new ConfigService(
+        db,
+        throwingMock<EnergyAdapterManager>("EnergyAdapterManager"),
+        null,
+        log,
+      ),
       throwingMock<VehicleManager>("VehicleManager"),
       chargingPoints,
       throwingMock<TariffService>("TariffService", {
@@ -63,7 +71,7 @@ describe("EnergyPoller — genuine failure observability", () => {
     await recorder.stop();
     try {
       await testable(poller).poll();
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       expect(failures).toEqual([message]);
       expect(poller.getRealtimeSnapshot().realtime).toMatchObject({

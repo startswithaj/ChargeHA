@@ -11,6 +11,7 @@ import type { TrpcContext } from "../trpc.ts";
 import type { EnergyPoller } from "../../services/EnergyPoller.ts";
 import { throwingMock } from "../../test-helpers/throwingMock.ts";
 import { MockPoller } from "../../test-helpers/MockPoller.ts";
+import { energyReadingInput } from "../../test-helpers/readingInputs.ts";
 
 describe("Energy tRPC Router", () => {
   const createCaller = createCallerFactory(appRouter);
@@ -84,8 +85,8 @@ describe("Energy tRPC Router", () => {
     });
 
     it("returns recent readings from DB", async () => {
-      await db.insertEnergyReading(REALTIME);
-      await db.insertEnergyReading(REALTIME);
+      await db.insertEnergyReading(energyReadingInput(REALTIME));
+      await db.insertEnergyReading(energyReadingInput(REALTIME));
 
       const data = await caller.energy.history({});
       expect(data.readings).toHaveLength(2);
@@ -94,7 +95,7 @@ describe("Energy tRPC Router", () => {
     it("respects limit parameter", async () => {
       await Array.from({ length: 5 }).reduce(async (prev) => {
         await prev;
-        await db.insertEnergyReading(REALTIME);
+        await db.insertEnergyReading(energyReadingInput(REALTIME));
       }, Promise.resolve());
 
       const data = await caller.energy.history({ limit: 2 });

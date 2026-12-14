@@ -158,7 +158,7 @@ export const systemConfigDef = defineSection({
   },
   recordingIntervalSeconds: {
     key: "recording_interval_seconds",
-    schema: z.number().int(),
+    schema: z.number().int().positive(),
     default: 60,
   },
   timezone: {

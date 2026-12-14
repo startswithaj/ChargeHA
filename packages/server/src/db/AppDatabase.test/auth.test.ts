@@ -3,6 +3,10 @@ import { assertExists } from "@std/assert";
 import { expect } from "@std/expect";
 import { AppDatabase } from "../AppDatabase.ts";
 import type { CreateSessionInput } from "../types.ts";
+import {
+  energyReadingInput,
+  TEST_INTERVAL_SECONDS,
+} from "../../test-helpers/readingInputs.ts";
 
 describe("AppDatabase", () => {
   let db: AppDatabase;
@@ -280,7 +284,7 @@ describe("AppDatabase", () => {
 
   describe("prune methods", () => {
     it("pruneEnergyReadings does not delete recent entries", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 1000,
         gridPowerW: 0,
         homeConsumptionW: 1000,
@@ -288,7 +292,7 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       await db.pruneEnergyReadings(30);
 
@@ -308,6 +312,8 @@ describe("AppDatabase", () => {
         solarContributionW: 5000,
         gridContributionW: 2000,
         isHome: true,
+        ratePerKwh: null,
+        intervalSeconds: TEST_INTERVAL_SECONDS,
       });
 
       await db.pruneVehicleChargeReadings(30);
@@ -370,7 +376,7 @@ describe("AppDatabase", () => {
     });
 
     it("returns a summary after inserting a reading", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 5000,
         gridPowerW: -1000,
         homeConsumptionW: 4000,
@@ -378,10 +384,36 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: new Date().toISOString(),
-      });
+      }));
 
       const summary = await db.getTodayEnergySummary("UTC");
       expect(summary).toBeDefined();
+    });
+
+    it("weights each reading by its own interval", async () => {
+      const reading = {
+        solarProductionW: 1200,
+        homeConsumptionW: 1200,
+        batteryPowerW: null,
+        batterySoc: null,
+        gridVoltageV: null,
+        lastUpdated: new Date().toISOString(),
+      };
+      await db.insertEnergyReading(
+        energyReadingInput({ ...reading, gridPowerW: 600 }, {
+          intervalSeconds: 30,
+        }),
+      );
+      await db.insertEnergyReading(
+        energyReadingInput({ ...reading, gridPowerW: -600 }, {
+          intervalSeconds: 120,
+        }),
+      );
+
+      const summary = await db.getTodayEnergySummary("UTC");
+      expect(summary.solarWh).toBeCloseTo(50, 5);
+      expect(summary.gridImportWh).toBeCloseTo(5, 5);
+      expect(summary.gridExportWh).toBeCloseTo(20, 5);
     });
   });
 

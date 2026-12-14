@@ -11,6 +11,7 @@ import { MockEnergyPollerAdapter } from "../test-helpers/MockEnergyPollerAdapter
 import { MockEventEmitter } from "../test-helpers/MockEventEmitter.ts";
 import { throwingMock } from "../test-helpers/throwingMock.ts";
 import type { ChargingPointManager } from "./ChargingPointManager.ts";
+import { energyReadingInput } from "../test-helpers/readingInputs.ts";
 
 describe("EnergyPoller", () => {
   const BASE_REALTIME: EnergyData = {
@@ -143,7 +144,7 @@ describe("EnergyPoller", () => {
 
     it("builds daily cumulative fields from DB recordings", async () => {
       // Insert some energy readings so getTodayEnergySummary returns data
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 3000,
         gridPowerW: 500,
         homeConsumptionW: 3500,
@@ -151,7 +152,7 @@ describe("EnergyPoller", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       await testable(poller).poll();
 

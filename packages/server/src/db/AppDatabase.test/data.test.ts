@@ -9,6 +9,7 @@ import type {
   VehiclePollLogInput,
 } from "../types.ts";
 import type { ConfigKey } from "@chargeha/shared/schemas";
+import { TEST_INTERVAL_SECONDS } from "../../test-helpers/readingInputs.ts";
 
 describe("AppDatabase", () => {
   let db: AppDatabase;
@@ -371,6 +372,7 @@ describe("AppDatabase", () => {
       gridContributionW: 2000,
       isHome: true,
       ratePerKwh: 25.5,
+      intervalSeconds: TEST_INTERVAL_SECONDS,
     };
 
     it("inserts and retrieves a vehicle charge reading", async () => {

@@ -2,56 +2,27 @@ import { afterEach, beforeEach, describe, it } from "@std/testing/bdd";
 import { expect } from "@std/expect";
 import { FakeTime } from "@std/testing/time";
 import { stub } from "@std/testing/mock";
-import type {
-  CumulativeEnergyData,
-  EnergyData,
-  VehicleChargeState,
-} from "@chargeha/shared";
-import { AppDatabase } from "../db/AppDatabase.ts";
+import type { EnergyData } from "@chargeha/shared";
+import type { AppDatabase } from "../db/AppDatabase.ts";
 import type { VehicleManager } from "./VehicleManager.ts";
 import type { ChargingPointManager } from "./ChargingPointManager.ts";
 import { DataRecorder } from "./DataRecorder.ts";
-import { TariffService } from "./TariffService.ts";
-import { TypedEventEmitter } from "./TypedEventEmitter.ts";
+import type { TariffService } from "./TariffService.ts";
+import type { ConfigService } from "./ConfigService.ts";
+import type { TypedEventEmitter } from "./TypedEventEmitter.ts";
 import { Logger } from "../lib/Logger.ts";
 import { testable } from "../test-helpers/Testable.ts";
-import { MockRecorderVehicleManager } from "../test-helpers/MockRecorderVehicleManager.ts";
+import type { MockRecorderVehicleManager } from "../test-helpers/MockRecorderVehicleManager.ts";
+import {
+  CHARGE_STATE,
+  createDataRecorderHarness,
+  ENERGY_DATA,
+  feedEnergy,
+} from "../test-helpers/DataRecorderHarness.ts";
+import { TEST_INTERVAL_SECONDS } from "../test-helpers/readingInputs.ts";
 
 describe("DataRecorder", () => {
   const testLogger = new Logger("DataRecorder", "error");
-
-  const ENERGY_DATA: EnergyData = {
-    solarProductionW: 5000,
-    gridPowerW: -1000,
-    homeConsumptionW: 4000,
-    batteryPowerW: null,
-    batterySoc: null,
-    gridVoltageV: null,
-    lastUpdated: "2024-01-01T00:00:00.000Z",
-  };
-
-  const CHARGE_STATE: VehicleChargeState = {
-    vehicleId: "VIN1",
-    batteryLevel: 50,
-    chargeLimit: 80,
-    isCharging: true,
-    isPluggedIn: true,
-    isOnline: true,
-    chargeAmps: 16,
-    chargeAmpsMax: 32,
-    chargeAmpsMin: 5,
-    chargePowerKw: 3.7,
-    chargerVoltage: 230,
-    chargerPhases: 1,
-    energyAddedKwh: 5,
-    minutesToFull: 120,
-    chargePortOpen: true,
-    vehicleName: "Test Car",
-    lastUpdated: "2024-01-01T00:00:00.000Z",
-    latitude: -37.8136,
-    longitude: 144.9631,
-    isHome: true,
-  };
 
   // CHARGE_STATE latitude/longitude match HOME_COORDS (Melbourne CBD) so that
   // tests which setHomeConfig() see the vehicle as "home" by default. AWAY_COORDS
@@ -64,44 +35,6 @@ describe("DataRecorder", () => {
     await database.setConfig("home_longitude", HOME_COORDS.lng);
   }
 
-  const CUMULATIVE_DEFAULTS: CumulativeEnergyData = {
-    solarProducedWh: 0,
-    gridImportedWh: 0,
-    gridExportedWh: 0,
-    dailySolarProducedWh: 0,
-    dailyGridImportWh: 0,
-    dailyGridExportWh: 0,
-  };
-
-  // Charging points mirroring the mock vehicles 1:1 (Tesla parity): linked
-  // point per vehicle, charger state carrying the same measured values.
-  function mockChargingPoints(
-    vehicles: MockRecorderVehicleManager,
-  ): ChargingPointManager {
-    return {
-      getChargersWithState: () =>
-        Promise.resolve(
-          [...vehicles.getAllStates()].map(([id, state]) => ({
-            id: `cp-${id}`,
-            active: true,
-            resolvedVehicleId: id,
-            state: {
-              isCharging: state.isCharging,
-              chargePowerKw: state.chargePowerKw,
-              chargeAmps: state.chargeAmps,
-            },
-          })),
-        ),
-    } as unknown as ChargingPointManager;
-  }
-
-  function feedEnergy(
-    emitter: TypedEventEmitter,
-    data: EnergyData,
-  ): void {
-    emitter.emit("energy_update", { ...data, ...CUMULATIVE_DEFAULTS });
-  }
-
   // Rows actually written to vehicle_charge_readings, oldest first.
   const chargeReadingVehicleIds = (database: AppDatabase): string[] =>
     (testable(database).sqlite.prepare(
@@ -109,29 +42,15 @@ describe("DataRecorder", () => {
     ).all() as Array<{ vehicle_id: string }>).map((r) => r.vehicle_id);
 
   let db: AppDatabase;
+  let configService: ConfigService;
   let vehicleManager: MockRecorderVehicleManager;
   let tariffService: TariffService;
   let emitter: TypedEventEmitter;
   let recorder: DataRecorder;
 
   beforeEach(async () => {
-    db = new AppDatabase(":memory:");
-    await db.init();
-    vehicleManager = new MockRecorderVehicleManager();
-    tariffService = new TariffService(db, testLogger);
-    emitter = new TypedEventEmitter();
-    recorder = new DataRecorder(
-      db,
-      vehicleManager as unknown as VehicleManager,
-      mockChargingPoints(vehicleManager),
-      tariffService,
-      emitter,
-      testLogger,
-    );
-    // DataRecorder auto-starts in its ctor; stop the initial timer so each
-    // test can drive scheduleNext / tick deterministically without a
-    // stray ambient tick firing mid-test.
-    await recorder.stop();
+    ({ db, configService, vehicleManager, tariffService, emitter, recorder } =
+      await createDataRecorderHarness(testLogger));
   });
 
   afterEach(async () => {
@@ -146,7 +65,7 @@ describe("DataRecorder", () => {
       // latest snapshot, not the one it happened to see first.
       feedEnergy(emitter, { ...ENERGY_DATA, solarProductionW: 1234 });
 
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(1);
@@ -154,7 +73,7 @@ describe("DataRecorder", () => {
     });
 
     it("records nothing until an energy_update arrives", async () => {
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(0);
@@ -168,105 +87,13 @@ describe("DataRecorder", () => {
     });
   });
 
-  describe("scheduleNext", () => {
-    it("uses custom interval from config", async () => {
-      const fakeTime = new FakeTime();
-      try {
-        await db.setConfig("recording_interval_seconds", "30");
-        feedEnergy(emitter, ENERGY_DATA);
-        testable(recorder).scheduleNext();
-        // Flush the getConfig promise
-        await fakeTime.tickAsync(0);
-        // After 29s, tick should not have fired
-        await fakeTime.tickAsync(29_000);
-        const readingsBefore = await db.getRecentReadings(10);
-        expect(readingsBefore).toHaveLength(0);
-        // At 30s, tick fires
-        await fakeTime.tickAsync(1_000);
-        // Flush the async tick
-        await fakeTime.tickAsync(0);
-        const readingsAfter = await db.getRecentReadings(10);
-        expect(readingsAfter).toHaveLength(1);
-      } finally {
-        fakeTime.restore();
-        await recorder.stop();
-      }
-    });
-
-    it("uses default interval when config returns null", async () => {
-      const fakeTime = new FakeTime();
-      try {
-        // No config set — getConfig returns null, falls through to default 60s
-        feedEnergy(emitter, ENERGY_DATA);
-        testable(recorder).scheduleNext();
-        await fakeTime.tickAsync(0);
-        // At 59s, no tick
-        await fakeTime.tickAsync(59_000);
-        const readingsBefore = await db.getRecentReadings(10);
-        expect(readingsBefore).toHaveLength(0);
-        // At 60s, tick fires
-        await fakeTime.tickAsync(1_000);
-        await fakeTime.tickAsync(0);
-        const readingsAfter = await db.getRecentReadings(10);
-        expect(readingsAfter).toHaveLength(1);
-      } finally {
-        fakeTime.restore();
-        await recorder.stop();
-      }
-    });
-
-    it("uses default interval when config returns invalid value", async () => {
-      const fakeTime = new FakeTime();
-      try {
-        await db.setConfig("recording_interval_seconds", "notanumber");
-        feedEnergy(emitter, ENERGY_DATA);
-        testable(recorder).scheduleNext();
-        await fakeTime.tickAsync(0);
-        // NaN || DEFAULT → 60s
-        await fakeTime.tickAsync(60_000);
-        await fakeTime.tickAsync(0);
-        const readings = await db.getRecentReadings(10);
-        expect(readings).toHaveLength(1);
-      } finally {
-        fakeTime.restore();
-        await recorder.stop();
-      }
-    });
-
-    it("uses default interval when getConfig throws", async () => {
-      const fakeTime = new FakeTime();
-      const originalGetConfig = db.getConfig.bind(db);
-      const getConfigStub = stub(db, "getConfig", (key) => {
-        if (key === "recording_interval_seconds") {
-          return Promise.reject(new Error("DB error"));
-        }
-        return originalGetConfig(key);
-      });
-      try {
-        feedEnergy(emitter, ENERGY_DATA);
-        testable(recorder).scheduleNext();
-        // Flush the rejected promise → catch branch
-        await fakeTime.tickAsync(0);
-        // Default 60s
-        await fakeTime.tickAsync(60_000);
-        await fakeTime.tickAsync(0);
-        const readings = await db.getRecentReadings(10);
-        expect(readings).toHaveLength(1);
-      } finally {
-        getConfigStub.restore();
-        fakeTime.restore();
-        await recorder.stop();
-      }
-    });
-  });
-
   describe("tick", () => {
     it("calls record and schedules next without pruning", async () => {
       const fakeTime = new FakeTime();
       try {
         feedEnergy(emitter, ENERGY_DATA);
         testable(recorder).tickCount = 0;
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
         // tickCount is now 1, not a multiple of 100 — no pruning
         expect(testable(recorder).tickCount).toBe(1);
         const readings = await db.getRecentReadings(10);
@@ -292,7 +119,7 @@ describe("DataRecorder", () => {
           return originalPruneEnergy(days);
         };
 
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
         expect(pruneCalled).toBe(true);
         expect(testable(recorder).tickCount).toBe(100);
         await recorder.stop();
@@ -315,7 +142,7 @@ describe("DataRecorder", () => {
           return originalPruneEnergy(days);
         };
 
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
         expect(prunedDays).toBe(365);
         await recorder.stop();
       } finally {
@@ -336,7 +163,7 @@ describe("DataRecorder", () => {
           return originalPruneEnergy(days);
         };
 
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
         // Default is 730
         expect(prunedDays).toBe(730);
         await recorder.stop();
@@ -359,7 +186,7 @@ describe("DataRecorder", () => {
           return originalPruneEnergy(days);
         };
 
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
         expect(prunedDays).toBe(730);
         await recorder.stop();
       } finally {
@@ -378,7 +205,7 @@ describe("DataRecorder", () => {
         };
 
         // Should not throw — error is caught and logged
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
         expect(testable(recorder).tickCount).toBe(100);
         await recorder.stop();
       } finally {
@@ -389,7 +216,7 @@ describe("DataRecorder", () => {
 
   describe("record (private)", () => {
     it("does nothing when no data has been provided", async () => {
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(0);
@@ -398,7 +225,7 @@ describe("DataRecorder", () => {
     it("inserts energy reading after updateData", async () => {
       feedEnergy(emitter, ENERGY_DATA);
 
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(1);
@@ -411,7 +238,7 @@ describe("DataRecorder", () => {
       vehicleManager.setVehicleState("VIN1", CHARGE_STATE);
       feedEnergy(emitter, ENERGY_DATA);
 
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(1);
@@ -441,6 +268,7 @@ describe("DataRecorder", () => {
       } as unknown as ChargingPointManager;
       const r = new DataRecorder(
         db,
+        configService,
         vehicleManager as unknown as VehicleManager,
         passivePair,
         tariffService,
@@ -450,7 +278,7 @@ describe("DataRecorder", () => {
       await r.stop();
       feedEnergy(emitter, ENERGY_DATA);
 
-      await testable(r).record();
+      await testable(r).record(TEST_INTERVAL_SECONDS);
 
       expect(chargeReadingVehicleIds(db)).toEqual(["VIN1"]);
     });
@@ -464,7 +292,7 @@ describe("DataRecorder", () => {
       vehicleManager.setVehicleState("VIN1", notCharging);
       feedEnergy(emitter, ENERGY_DATA);
 
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(1);
@@ -484,7 +312,7 @@ describe("DataRecorder", () => {
       });
       feedEnergy(emitter, ENERGY_DATA);
 
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       // Should have inserted energy reading + 2 vehicle charge readings
       const readings = await db.getRecentReadings(10);
@@ -499,7 +327,7 @@ describe("DataRecorder", () => {
       });
       feedEnergy(emitter, ENERGY_DATA);
 
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(1);
@@ -510,7 +338,7 @@ describe("DataRecorder", () => {
       await db.setConfig("default_rate_per_kwh", "25");
 
       feedEnergy(emitter, ENERGY_DATA);
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       // deno-lint-ignore no-explicit-any
       const rows = (db as any).sqlite.prepare(
@@ -522,7 +350,7 @@ describe("DataRecorder", () => {
 
     it("stores null rate on energy readings when no tariff configured", async () => {
       feedEnergy(emitter, ENERGY_DATA);
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
 
       // deno-lint-ignore no-explicit-any
       const rows = (db as any).sqlite.prepare(
@@ -541,7 +369,7 @@ describe("DataRecorder", () => {
       };
 
       // Should not throw — error is caught and vehicle recording still attempted
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
     });
 
     it("logs error when recordChargeReadings throws", async () => {
@@ -553,7 +381,7 @@ describe("DataRecorder", () => {
       };
 
       // Should not throw — error is caught and logged
-      await testable(recorder).record();
+      await testable(recorder).record(TEST_INTERVAL_SECONDS);
     });
   });
 
@@ -562,13 +390,13 @@ describe("DataRecorder", () => {
       // Don't call updateData — latestRealtime stays null
       vehicleManager.setVehicleState("VIN1", CHARGE_STATE);
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
     });
 
     it("returns early when no vehicles have state", async () => {
       feedEnergy(emitter, ENERGY_DATA);
       // No vehicle states set — allStates.size === 0
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
     });
 
     it("records a zero-power reading when charging with no measured draw", async () => {
@@ -585,7 +413,7 @@ describe("DataRecorder", () => {
         return Promise.resolve();
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       // isCharging with no measured draw still records — zero power is an
       // honest gap, never a skipped session.
       expect(insertCalled).toBe(true);
@@ -605,7 +433,7 @@ describe("DataRecorder", () => {
         return Promise.resolve();
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       // isCharging === false → isNowCharging = false → no insert
       expect(insertCalled).toBe(false);
     });
@@ -624,7 +452,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       expect(capturedReading).not.toBeNull();
       expect(capturedReading.isHome).toBe(true);
       expect(capturedReading.solarContributionW).toBeGreaterThan(0);
@@ -647,7 +475,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       expect(capturedReading.isHome).toBe(true);
       expect(capturedReading.solarContributionW).toBeGreaterThan(0);
     });
@@ -671,7 +499,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       expect(capturedReading.isHome).toBe(true);
       expect(capturedReading.solarContributionW).toBe(3700);
       expect(capturedReading.gridContributionW).toBe(0);
@@ -694,7 +522,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       expect(capturedReading.isHome).toBe(false);
       expect(capturedReading.solarContributionW).toBe(0);
       expect(capturedReading.gridContributionW).toBe(0);
@@ -726,7 +554,10 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(null);
+      await testable(recorder).recordChargeReadings(
+        null,
+        TEST_INTERVAL_SECONDS,
+      );
       expect(capturedReadings).toHaveLength(2);
       expect(capturedReadings[0].solarContributionW).toBeCloseTo(3245.6, 0);
       expect(capturedReadings[0].gridContributionW).toBeCloseTo(454.4, 0);
@@ -764,7 +595,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       expect(capturedReading.solarContributionW).toBe(500);
       expect(capturedReading.gridContributionW).toBe(3200);
     });
@@ -792,7 +623,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       expect(capturedReading.solarContributionW).toBe(0);
       expect(capturedReading.gridContributionW).toBe(3700);
     });
@@ -824,7 +655,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       // Solar attribution must never exceed actual solar production
       expect(capturedReading.solarContributionW).toBeLessThanOrEqual(114);
       // The remainder is grid
@@ -855,7 +686,7 @@ describe("DataRecorder", () => {
         return originalInsert(reading);
       };
 
-      await testable(recorder).recordChargeReadings(25);
+      await testable(recorder).recordChargeReadings(25, TEST_INTERVAL_SECONDS);
       expect(capturedReading.solarContributionW).toBe(0);
       expect(capturedReading.gridContributionW).toBe(3700);
     });
@@ -897,7 +728,7 @@ describe("DataRecorder", () => {
       try {
         // 99 ticks already elapsed, so this one is the pruning tick.
         testable(recorder).tickCount = 99;
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
       } finally {
         stubs.forEach((s) => s.restore());
         await recorder.stop();
@@ -940,7 +771,7 @@ describe("DataRecorder", () => {
       });
       try {
         testable(recorder).tickCount = 0;
-        await testable(recorder).tick();
+        await testable(recorder).tick(TEST_INTERVAL_SECONDS);
       } finally {
         s.restore();
         await recorder.stop();

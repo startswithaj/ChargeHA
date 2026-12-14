@@ -5,6 +5,10 @@ import type {
   VehicleChargeReadingInput,
   VehiclePollLogInput,
 } from "../types.ts";
+import {
+  energyReadingInput,
+  TEST_INTERVAL_SECONDS,
+} from "../../test-helpers/readingInputs.ts";
 
 describe("AppDatabase", () => {
   let db: AppDatabase;
@@ -22,7 +26,7 @@ describe("AppDatabase", () => {
     it("getEnergyReadingsPaginated returns rows and total", async () => {
       await Array.from({ length: 5 }).reduce(async (prev, _, i) => {
         await prev;
-        await db.insertEnergyReading({
+        await db.insertEnergyReading(energyReadingInput({
           solarProductionW: i * 1000,
           gridPowerW: 0,
           homeConsumptionW: 0,
@@ -30,7 +34,7 @@ describe("AppDatabase", () => {
           batterySoc: null,
           gridVoltageV: null,
           lastUpdated: "2024-01-01T00:00:00.000Z",
-        });
+        }));
       }, Promise.resolve());
 
       const page = await db.energy.getEnergyReadingsPaginated({
@@ -46,7 +50,7 @@ describe("AppDatabase", () => {
     it("getEnergyReadingsPaginated respects offset", async () => {
       await Array.from({ length: 5 }).reduce(async (prev, _, i) => {
         await prev;
-        await db.insertEnergyReading({
+        await db.insertEnergyReading(energyReadingInput({
           solarProductionW: i * 1000,
           gridPowerW: 0,
           homeConsumptionW: 0,
@@ -54,7 +58,7 @@ describe("AppDatabase", () => {
           batterySoc: null,
           gridVoltageV: null,
           lastUpdated: "2024-01-01T00:00:00.000Z",
-        });
+        }));
       }, Promise.resolve());
 
       const page = await db.energy.getEnergyReadingsPaginated({
@@ -66,7 +70,7 @@ describe("AppDatabase", () => {
     });
 
     it("getEnergyReadingsPaginated filters by from date", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 5000,
         gridPowerW: 0,
         homeConsumptionW: 0,
@@ -74,7 +78,7 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       const { total } = await db.energy.getEnergyReadingsPaginated({
         limit: 10,
@@ -92,7 +96,7 @@ describe("AppDatabase", () => {
     });
 
     it("getEnergyReadingsPaginated filters by to date", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 5000,
         gridPowerW: 0,
         homeConsumptionW: 0,
@@ -100,7 +104,7 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       const { total } = await db.energy.getEnergyReadingsPaginated({
         limit: 10,
@@ -118,7 +122,7 @@ describe("AppDatabase", () => {
     });
 
     it("getEnergyReadingsPaginated filters by combined from and to", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 5000,
         gridPowerW: 0,
         homeConsumptionW: 0,
@@ -126,7 +130,7 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       const { total } = await db.energy.getEnergyReadingsPaginated({
         limit: 10,
@@ -203,6 +207,8 @@ describe("AppDatabase", () => {
         solarContributionW: 5000,
         gridContributionW: 2000,
         isHome: true,
+        ratePerKwh: null,
+        intervalSeconds: TEST_INTERVAL_SECONDS,
       };
 
       await db.insertVehicleChargeReading(base);
@@ -232,6 +238,8 @@ describe("AppDatabase", () => {
         solarContributionW: 5000,
         gridContributionW: 2000,
         isHome: true,
+        ratePerKwh: null,
+        intervalSeconds: TEST_INTERVAL_SECONDS,
       });
 
       const { total } = await db.vehicles.getVehicleChargeReadingsPaginated({
@@ -259,6 +267,8 @@ describe("AppDatabase", () => {
         solarContributionW: 5000,
         gridContributionW: 2000,
         isHome: true,
+        ratePerKwh: null,
+        intervalSeconds: TEST_INTERVAL_SECONDS,
       });
 
       const { total } = await db.vehicles.getVehicleChargeReadingsPaginated({

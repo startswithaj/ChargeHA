@@ -3,6 +3,7 @@ import { assertExists } from "@std/assert";
 import { expect } from "@std/expect";
 import { AppDatabase } from "../AppDatabase.ts";
 import type { ControllerLogInput } from "../types.ts";
+import { energyReadingInput } from "../../test-helpers/readingInputs.ts";
 
 describe("AppDatabase", () => {
   let db: AppDatabase;
@@ -26,7 +27,7 @@ describe("AppDatabase", () => {
 
   describe("energy readings", () => {
     it("inserts and retrieves energy readings", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 5000,
         gridPowerW: -1200,
         homeConsumptionW: 3800,
@@ -34,7 +35,7 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(1);
@@ -46,7 +47,7 @@ describe("AppDatabase", () => {
     });
 
     it("returns readings in chronological order (oldest first)", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 1000,
         gridPowerW: 0,
         homeConsumptionW: 1000,
@@ -54,8 +55,8 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
-      await db.insertEnergyReading({
+      }));
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 2000,
         gridPowerW: 0,
         homeConsumptionW: 2000,
@@ -63,7 +64,7 @@ describe("AppDatabase", () => {
         batterySoc: null,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       const readings = await db.getRecentReadings(10);
       expect(readings).toHaveLength(2);
@@ -74,7 +75,7 @@ describe("AppDatabase", () => {
     it("respects the limit parameter", async () => {
       await Array.from({ length: 5 }).reduce(async (prev, _, i) => {
         await prev;
-        await db.insertEnergyReading({
+        await db.insertEnergyReading(energyReadingInput({
           solarProductionW: i * 1000,
           gridPowerW: 0,
           homeConsumptionW: 0,
@@ -82,7 +83,7 @@ describe("AppDatabase", () => {
           batterySoc: null,
           gridVoltageV: null,
           lastUpdated: "2024-01-01T00:00:00.000Z",
-        });
+        }));
       }, Promise.resolve());
 
       const readings = await db.getRecentReadings(3);
@@ -93,7 +94,7 @@ describe("AppDatabase", () => {
     });
 
     it("includes battery data when present", async () => {
-      await db.insertEnergyReading({
+      await db.insertEnergyReading(energyReadingInput({
         solarProductionW: 5000,
         gridPowerW: 0,
         homeConsumptionW: 3000,
@@ -101,7 +102,7 @@ describe("AppDatabase", () => {
         batterySoc: 75.5,
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
-      });
+      }));
 
       const readings = await db.getRecentReadings(1);
       expect(readings[0].batteryPowerW).toBe(-2000);
