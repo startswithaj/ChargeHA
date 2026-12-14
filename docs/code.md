@@ -309,6 +309,13 @@ A demo shortcut creates a simulated vehicle and skips plugin-specific config.
 - Data fetching uses tRPC hooks: `trpc.someRouter.someQuery.useQuery()`.
 - Mutations use `trpc.someRouter.someMutation.useMutation()`.
 
+### Comments
+
+- Default to no comment. Add one only for a non-obvious _why_, or a TODO/FIXME.
+- Use short `//` line comments. No `/* */` blocks, no JSDoc.
+- Don't restate what the code does or describe what it used to do.
+- Don't remove existing comments that explain intent.
+
 ### Commits
 
 - One line, no body, starting with a verb that ends in "s" (e.g.
