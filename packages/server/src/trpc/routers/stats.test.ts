@@ -7,6 +7,10 @@ import { createCallerFactory } from "../trpc.ts";
 import { StatsService } from "../../services/StatsService.ts";
 import type { TrpcContext } from "../trpc.ts";
 import { throwingMock } from "../../test-helpers/throwingMock.ts";
+import {
+  energyReadingInput,
+  TEST_INTERVAL_SECONDS,
+} from "../../test-helpers/readingInputs.ts";
 import type {
   EnergyBucket,
   StatsBucket,
@@ -56,7 +60,7 @@ describe("Stats tRPC Router", () => {
       gridContributionW: grid,
       isHome: true,
       ratePerKwh: opts.rateCents ?? null,
-      intervalSeconds: opts.intervalSeconds ?? 60,
+      intervalSeconds: opts.intervalSeconds ?? TEST_INTERVAL_SECONDS,
     });
     // deno-lint-ignore no-explicit-any
     const sqlite = (db as any).sqlite;
@@ -83,7 +87,7 @@ describe("Stats tRPC Router", () => {
     const solar = opts.solarW ?? 0;
     const grid = opts.gridW ?? 0;
     const home = opts.homeW ?? (solar + Math.max(grid, 0));
-    await db.insertEnergyReading(
+    await db.insertEnergyReading(energyReadingInput(
       {
         solarProductionW: solar,
         gridPowerW: grid,
@@ -93,9 +97,11 @@ describe("Stats tRPC Router", () => {
         gridVoltageV: null,
         lastUpdated: "2024-01-01T00:00:00.000Z",
       },
-      opts.rateCents ?? null,
-      opts.intervalSeconds ?? 60,
-    );
+      {
+        ratePerKwh: opts.rateCents ?? null,
+        intervalSeconds: opts.intervalSeconds ?? TEST_INTERVAL_SECONDS,
+      },
+    ));
     // deno-lint-ignore no-explicit-any
     const sqlite = (db as any).sqlite;
     const idRows = sqlite.prepare(

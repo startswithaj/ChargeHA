@@ -7,6 +7,9 @@ import { AppDatabase } from "../db/AppDatabase.ts";
 import type { VehicleManager } from "../services/VehicleManager.ts";
 import type { ChargingPointManager } from "../services/ChargingPointManager.ts";
 import { DataRecorder } from "../services/DataRecorder.ts";
+import { ConfigService } from "../services/ConfigService.ts";
+import type { EnergyAdapterManager } from "../services/EnergyAdapterManager.ts";
+import { throwingMock } from "./throwingMock.ts";
 import { TariffService } from "../services/TariffService.ts";
 import { TypedEventEmitter } from "../services/TypedEventEmitter.ts";
 import type { Logger } from "../lib/Logger.ts";
@@ -85,6 +88,7 @@ export function feedEnergy(
 
 export interface DataRecorderHarness {
   db: AppDatabase;
+  configService: ConfigService;
   vehicleManager: MockRecorderVehicleManager;
   tariffService: TariffService;
   emitter: TypedEventEmitter;
@@ -99,8 +103,15 @@ export async function createDataRecorderHarness(
   const vehicleManager = new MockRecorderVehicleManager();
   const tariffService = new TariffService(db, logger);
   const emitter = new TypedEventEmitter();
+  const configService = new ConfigService(
+    db,
+    throwingMock<EnergyAdapterManager>("EnergyAdapterManager"),
+    null,
+    logger,
+  );
   const recorder = new DataRecorder(
     db,
+    configService,
     vehicleManager as unknown as VehicleManager,
     mockChargingPoints(vehicleManager),
     tariffService,
@@ -111,5 +122,12 @@ export async function createDataRecorderHarness(
   // test can drive scheduleNext / tick deterministically without a
   // stray ambient tick firing mid-test.
   await recorder.stop();
-  return { db, vehicleManager, tariffService, emitter, recorder };
+  return {
+    db,
+    configService,
+    vehicleManager,
+    tariffService,
+    emitter,
+    recorder,
+  };
 }

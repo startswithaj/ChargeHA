@@ -1,5 +1,7 @@
 import type { EnergyData } from "@chargeha/shared";
+import { systemConfigDef } from "@chargeha/shared/configSections";
 import type { AppDatabase } from "../db/AppDatabase.ts";
+import type { ConfigService } from "./ConfigService.ts";
 import type { VehicleManager } from "./VehicleManager.ts";
 import type { ChargingPointManager } from "./ChargingPointManager.ts";
 import type { TariffService } from "./TariffService.ts";
@@ -8,13 +10,18 @@ import type { Logger } from "../lib/Logger.ts";
 import { isHome as computeIsHome, parseHomeCoords } from "@chargeha/shared/geo";
 import { calculateSolarAttribution } from "@chargeha/shared/solarAttribution";
 
-const DEFAULT_INTERVAL_SECONDS = 60;
+const DEFAULT_INTERVAL_SECONDS =
+  systemConfigDef.recordingIntervalSeconds.default;
 const DEFAULT_DATA_RETENTION_DAYS = 730;
 const DEFAULT_LOG_RETENTION_DAYS = 30;
 const PRUNE_EVERY_N_TICKS = 100;
 
+const isValidInterval = (seconds: number): boolean =>
+  Number.isInteger(seconds) && seconds > 0;
+
 export class DataRecorder {
   private readonly db: AppDatabase;
+  private readonly configService: ConfigService;
   private readonly vehicleManager: VehicleManager;
   private readonly chargingPointManager: ChargingPointManager;
   private readonly tariffService: TariffService;
@@ -27,6 +34,7 @@ export class DataRecorder {
 
   constructor(
     db: AppDatabase,
+    configService: ConfigService,
     vehicleManager: VehicleManager,
     chargingPointManager: ChargingPointManager,
     tariffService: TariffService,
@@ -34,6 +42,7 @@ export class DataRecorder {
     logger: Logger,
   ) {
     this.db = db;
+    this.configService = configService;
     this.vehicleManager = vehicleManager;
     this.chargingPointManager = chargingPointManager;
     this.tariffService = tariffService;
@@ -67,9 +76,10 @@ export class DataRecorder {
 
   private async readIntervalSeconds(): Promise<number> {
     try {
-      const val = await this.db.getConfig("recording_interval_seconds");
-      const seconds = parseInt(val ?? "", 10);
-      return seconds > 0 ? seconds : DEFAULT_INTERVAL_SECONDS;
+      const { recordingIntervalSeconds } = await this.configService.getSystem();
+      return isValidInterval(recordingIntervalSeconds)
+        ? recordingIntervalSeconds
+        : DEFAULT_INTERVAL_SECONDS;
     } catch (error) {
       this.logger.warn(
         "Failed to read recording_interval_seconds config:",
@@ -114,11 +124,11 @@ export class DataRecorder {
     const ratePerKwh = await this.tariffService.resolveCurrentRate();
 
     try {
-      await this.db.insertEnergyReading(
-        this.latestRealtime,
+      await this.db.insertEnergyReading({
+        realtime: this.latestRealtime,
         ratePerKwh,
         intervalSeconds,
-      );
+      });
     } catch (error) {
       this.logger.error("Failed to write energy reading:", error);
     }

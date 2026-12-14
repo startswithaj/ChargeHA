@@ -3,6 +3,7 @@ import type {
   ChargingPointMode,
   ControllerAction,
   DayOfWeek,
+  EnergyData,
   ScheduleType,
   VehicleAdapterType,
   VehicleMode,
@@ -75,7 +76,13 @@ export interface VehicleChargeReadingInput {
   solarContributionW: number;
   gridContributionW: number;
   isHome: boolean;
-  ratePerKwh?: number | null;
+  ratePerKwh: number | null;
+  intervalSeconds: number;
+}
+
+export interface EnergyReadingInput {
+  realtime: EnergyData;
+  ratePerKwh: number | null;
   intervalSeconds: number;
 }
 

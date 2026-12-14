@@ -101,7 +101,7 @@ export class VehicleRepository {
       solarContributionW: reading.solarContributionW,
       gridContributionW: reading.gridContributionW,
       isHome: reading.isHome ? 1 : 0,
-      ratePerKwh: reading.ratePerKwh ?? null,
+      ratePerKwh: reading.ratePerKwh,
       intervalSeconds: reading.intervalSeconds,
     });
   }

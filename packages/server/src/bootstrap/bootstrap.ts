@@ -194,6 +194,7 @@ function startBackgroundServices(
 ): void {
   new DataRecorder(
     db,
+    configService,
     vehicleManager,
     chargingPointManager,
     tariffService,

@@ -152,6 +152,24 @@ describe("DataRecorder", () => {
       }
     });
 
+    it("uses default interval when config is not a whole number", async () => {
+      const fakeTime = new FakeTime();
+      try {
+        await db.setConfig("recording_interval_seconds", "30.5");
+        feedEnergy(emitter, ENERGY_DATA);
+        testable(recorder).scheduleNext();
+        await fakeTime.tickAsync(0);
+        await fakeTime.tickAsync(59_000);
+        expect(await db.getRecentReadings(10)).toHaveLength(0);
+        await fakeTime.tickAsync(1_000);
+        await fakeTime.tickAsync(0);
+        expect(storedIntervals(db, "energy_readings")).toEqual([60]);
+      } finally {
+        fakeTime.restore();
+        await recorder.stop();
+      }
+    });
+
     it("stores the scheduled interval on energy and charge rows", async () => {
       const fakeTime = new FakeTime();
       try {

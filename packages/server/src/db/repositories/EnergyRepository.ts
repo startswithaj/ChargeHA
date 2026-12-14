@@ -1,20 +1,16 @@
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type { EnergyData } from "@chargeha/shared";
 import { and, count, desc, gte, lt, lte, sql } from "drizzle-orm";
-import {
-  READING_HOURS,
-  sqliteTimezoneOffset,
-  toSqliteDatetime,
-} from "./sqliteHelpers.ts";
+import { sqliteTimezoneOffset, toSqliteDatetime } from "./sqliteHelpers.ts";
+import { ENERGY_READING_HOURS } from "./readingHours.ts";
 import { energyReadings } from "../Schema.ts";
+import type { EnergyReadingInput } from "../types.ts";
 
 export class EnergyRepository {
   constructor(private db: BetterSQLite3Database) {}
 
   async insertEnergyReading(
-    realtime: EnergyData,
-    ratePerKwh: number | null,
-    intervalSeconds: number,
+    { realtime, ratePerKwh, intervalSeconds }: EnergyReadingInput,
   ): Promise<void> {
     await this.db.insert(energyReadings).values({
       solarProductionW: realtime.solarProductionW,
@@ -143,9 +139,9 @@ export class EnergyRepository {
       grid_import_wh: number;
       grid_export_wh: number;
     }>(sql`SELECT
-              SUM(solar_production_w * ${READING_HOURS}) AS solar_wh,
-              SUM(MAX(grid_power_w, 0) * ${READING_HOURS}) AS grid_import_wh,
-              SUM(MAX(-grid_power_w, 0) * ${READING_HOURS}) AS grid_export_wh
+              SUM(solar_production_w * ${ENERGY_READING_HOURS}) AS solar_wh,
+              SUM(MAX(grid_power_w, 0) * ${ENERGY_READING_HOURS}) AS grid_import_wh,
+              SUM(MAX(-grid_power_w, 0) * ${ENERGY_READING_HOURS}) AS grid_export_wh
             FROM energy_readings
             WHERE date(timestamp, ${offset}) = ${todayStr}`);
     const row = rows[0];
