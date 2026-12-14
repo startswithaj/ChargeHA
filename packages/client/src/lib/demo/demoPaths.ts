@@ -60,6 +60,7 @@ export const GATED_MUTATIONS = [
   "plugin.vehicle.tesla.selectVehicles",
   "plugin.vehicle.tesla.setConfig",
   "plugin.vehicle.tesla.charger.setConfig",
+  "plugin.vehicle.tesla.verifyPublicKeyHosting",
   // Fronius — disabled in the wizard, never the active adapter.
   "plugin.energy.fronius_cloud.setConfig",
   "plugin.energy.fronius_cloud.testConnection",

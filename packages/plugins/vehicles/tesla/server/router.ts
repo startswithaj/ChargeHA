@@ -120,8 +120,17 @@ export function createTeslaRouter(
       return plugin.teslaService.registerPartner();
     }),
 
-    // ── Tunnel (host infrastructure reached via the plugin API) ───────────
+    verifyPublicKeyHosting: publicProcedure.mutation(() => {
+      return plugin.teslaService.verifyKeyHosting();
+    }),
 
+    ...createTunnelProcedures(deps),
+  });
+}
+
+/** Tunnel procedures: host infrastructure reached through the plugin API. */
+function createTunnelProcedures(deps: PluginDependencies) {
+  return {
     tunnelStatus: publicProcedure.query(() => {
       const url = deps.tunnel.getUrl();
       return {
@@ -149,5 +158,5 @@ export function createTeslaRouter(
       await deps.tunnel.stop();
       return { stopped: true };
     }),
-  });
+  };
 }
