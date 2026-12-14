@@ -528,6 +528,7 @@ the same type. Local test rigs live in `devtools/sap-ocpp-simulator/` and
   [docs/settings-ui.md](docs/settings-ui.md) for the rules
 - Add tests for your adapter (see the `test-helpers/` folders in existing
   plugins)
+- Follow the commit message format in [docs/code.md](docs/code.md#commits)
 - Run `deno task check:all` — formatting, lint, types, plugin refs, and tests
   must all pass.
 

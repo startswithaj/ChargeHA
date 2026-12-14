@@ -309,6 +309,11 @@ A demo shortcut creates a simulated vehicle and skips plugin-specific config.
 - Data fetching uses tRPC hooks: `trpc.someRouter.someQuery.useQuery()`.
 - Mutations use `trpc.someRouter.someMutation.useMutation()`.
 
+### Commits
+
+- One line, no body, starting with a verb that ends in "s" (e.g.
+  `fixes black bar behind the iOS status bar in dark mode`).
+
 ## Testing
 
 Code changes should have test coverage. Server tests use Deno's built-in test
