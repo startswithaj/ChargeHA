@@ -81,6 +81,12 @@ describe("normalizeKeyDomain", () => {
     );
   });
 
+  it("lowercases a capitalised scheme", () => {
+    expect(normalizeKeyDomain("Https://example.com")).toBe(
+      "https://example.com",
+    );
+  });
+
   it("returns an empty string for empty input", () => {
     expect(normalizeKeyDomain("")).toBe("");
     expect(normalizeKeyDomain("   ")).toBe("");

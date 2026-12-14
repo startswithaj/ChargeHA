@@ -20,5 +20,5 @@ export function normalizeKeyDomain(input: string): string {
   const withScheme = /^https?:\/\//i.test(repaired)
     ? repaired
     : `https://${repaired}`;
-  return withScheme.replace(/^http:\/\//i, "https://");
+  return withScheme.replace(/^https?:\/\//i, "https://");
 }
