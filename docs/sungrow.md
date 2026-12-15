@@ -20,8 +20,16 @@ On that plant iSolarCloud reports solar production, and nothing for grid, home
 consumption or battery.
 
 If your plant has a Sungrow meter or battery, ChargeHA passes those readings
-through, but they have not been checked against a real plant. If the numbers
-look wrong, please open an issue.
+through, but they have not been checked against a real plant. In particular, the
+**direction** of grid and battery power is unverified: ChargeHA expects grid
+power to be positive when importing and battery power to be positive when
+discharging, and iSolarCloud may use the opposite sign. A flipped grid sign
+would make ChargeHA treat import as export and charge from the grid.
+
+Before relying on it, compare the ChargeHA dashboard with the iSolarCloud app
+while the house is importing, and while the battery is charging. If either
+direction is reversed, or the numbers look wrong, please open an issue and use
+Gross Solar (below) in the meantime.
 
 ## Charging without a meter
 
