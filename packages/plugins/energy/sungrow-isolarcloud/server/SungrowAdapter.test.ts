@@ -8,7 +8,7 @@ describe("toEnergyData", () => {
     curr_power: { unit: "W", value: "0" },
     pv_power_map_virgin: { unit: "W", value: "0" },
     power_grid_power_map_virgin: { unit: "W", value: "--" },
-    load_energy_map: { unit: "", value: "--" },
+    load_power_map: { unit: "", value: "--" },
     charging_discharging_power_map: { unit: "", value: "--" },
     battery_level_percent: "--",
   };
@@ -17,7 +17,7 @@ describe("toEnergyData", () => {
     curr_power: { unit: "W", value: "3100" },
     pv_power_map_virgin: { unit: "W", value: "3200.5" },
     power_grid_power_map_virgin: { unit: "W", value: "-900" },
-    load_energy_map: { unit: "W", value: "2300" },
+    load_power_map: { unit: "W", value: "2300" },
     charging_discharging_power_map: { unit: "W", value: "500" },
     battery_level_percent: "87",
   };
@@ -29,6 +29,41 @@ describe("toEnergyData", () => {
   it("falls back to curr_power when pv_power_map_virgin is absent", () => {
     const d = toEnergyData({ curr_power: { unit: "W", value: "1500" } });
     expect(d.solarProductionW).toBe(1500);
+  });
+
+  it("converts kW readings to watts whatever the unit's case", () => {
+    ["kW", "kw", "KW", "Kw"].forEach((unit) => {
+      const d = toEnergyData({ curr_power: { unit, value: "0.916" } });
+      expect(d.solarProductionW).toBe(916);
+    });
+  });
+
+  it("converts MW to watts, and treats a missing or empty unit as watts", () => {
+    expect(
+      toEnergyData({ curr_power: { unit: "MW", value: "0.0012" } })
+        .solarProductionW,
+    ).toBe(1200);
+    expect(
+      toEnergyData({ curr_power: { unit: "", value: "916" } }).solarProductionW,
+    ).toBe(916);
+    expect(toEnergyData({ curr_power: { value: "916" } }).solarProductionW)
+      .toBe(916);
+  });
+
+  it("ignores a field whose unit isn't power and falls back to the next one", () => {
+    const d = toEnergyData({
+      pv_power_map_virgin: { unit: "kWh", value: "12" },
+      curr_power: { unit: "W", value: "916" },
+    });
+    expect(d.solarProductionW).toBe(916);
+  });
+
+  it("reads home usage from load_power_map_virgin before load_power_map", () => {
+    const d = toEnergyData({
+      load_power_map_virgin: { unit: "W", value: "450" },
+      load_power_map: { unit: "kW", value: "0.4" },
+    });
+    expect(d.homeConsumptionW).toBe(450);
   });
 
   it("treats -- as missing and yields zeros, not NaN, on a PV-only site", () => {

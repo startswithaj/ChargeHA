@@ -1,6 +1,8 @@
 import { describe, it } from "@std/testing/bdd";
 import { expect } from "@std/expect";
+import { stub } from "@std/testing/mock";
 import { SungrowPlugin } from "./SungrowPlugin.ts";
+import { SungrowAuthError, SungrowClient } from "./SungrowClient.ts";
 import type { PluginDependencies } from "@chargeha/server/bootstrap/PluginDependencies";
 
 describe("SungrowPlugin", () => {
@@ -60,5 +62,67 @@ describe("SungrowPlugin", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+
+  const credentials = {
+    region: "australia" as const,
+    email: "a@b.c",
+    password: "pw",
+  };
+
+  it("fails the test for a plant that is not on the account", async () => {
+    using detail = stub(
+      SungrowClient.prototype,
+      "getPlantDetail",
+      () => Promise.resolve({}),
+    );
+    using plants = stub(
+      SungrowClient.prototype,
+      "getPlants",
+      () => Promise.resolve([{ psId: "1234567", name: "Home" }]),
+    );
+    const result = await new SungrowPlugin(makeDeps({}))
+      .testConnection({ ...credentials, psId: "7654321" });
+    expect(plants.calls).toHaveLength(1);
+    expect(detail.calls).toHaveLength(0);
+    expect(result).toEqual({
+      success: false,
+      error: "Plant not found on this account",
+    });
+  });
+
+  it("names the plant when the test passes", async () => {
+    using plants = stub(
+      SungrowClient.prototype,
+      "getPlants",
+      () => Promise.resolve([{ psId: "1234567", name: "Home" }]),
+    );
+    using detail = stub(
+      SungrowClient.prototype,
+      "getPlantDetail",
+      () => Promise.resolve({}),
+    );
+    const result = await new SungrowPlugin(makeDeps({}))
+      .testConnection({ ...credentials, psId: "1234567" });
+    expect(plants.calls).toHaveLength(1);
+    expect(detail.calls).toHaveLength(1);
+    expect(result).toEqual({ success: true, systemName: "Home" });
+  });
+
+  it("tries a fresh login on the next setup click after a refused login", async () => {
+    const clients: SungrowClient[] = [];
+    using plants = stub(
+      SungrowClient.prototype,
+      "getPlants",
+      function (this: SungrowClient) {
+        clients.push(this);
+        return Promise.reject(new SungrowAuthError("Login failed"));
+      },
+    );
+    const plugin = new SungrowPlugin(makeDeps({}));
+    await plugin.listPlants(credentials);
+    await plugin.listPlants(credentials);
+    expect(plants.calls).toHaveLength(2);
+    expect(clients[0]).not.toBe(clients[1]);
   });
 });
