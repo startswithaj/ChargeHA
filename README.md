@@ -118,7 +118,7 @@ ChargeHA is not affiliated with, endorsed by, or associated with ChargeHQ.
 
 | Category | Integration        | Details                                                                  |
 | -------- | ------------------ | ------------------------------------------------------------------------ |
-| Energy   | **More inverters** | SolarEdge, Sungrow, and Growatt — the most popular brands beyond Fronius |
+| Energy   | **More inverters** | SolarEdge and Growatt — the most popular remaining brands beyond Fronius |
 
 ## Notes about Tesla
 
@@ -399,7 +399,7 @@ openssl rand -base64 32
 
 ## Roadmap
 
-- **More inverters** — SolarEdge, Sungrow, GoodWe, and Growatt
+- **More inverters** — SolarEdge, GoodWe, and Growatt
 - **OCPP 2.0.1** — ChargeHA speaks 1.6J only
 
 Smart charger support (OCPP 1.6J) has landed. See [docs/ocpp.md](docs/ocpp.md)
