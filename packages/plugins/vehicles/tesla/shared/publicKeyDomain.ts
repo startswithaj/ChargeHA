@@ -1,6 +1,5 @@
 export type PublicKeyHosting = "" | "custom" | "tunnel";
 
-/** Where Tesla fetches a partner's public key, relative to the key domain. */
 export const WELL_KNOWN_PATH =
   ".well-known/appspecific/com.tesla.3p.public-key.pem";
 

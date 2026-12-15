@@ -128,7 +128,6 @@ export function createTeslaRouter(
   });
 }
 
-/** Tunnel procedures: host infrastructure reached through the plugin API. */
 function createTunnelProcedures(deps: PluginDependencies) {
   return {
     tunnelStatus: publicProcedure.query(() => {

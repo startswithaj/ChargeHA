@@ -5,18 +5,14 @@ import {
 
 const FETCH_TIMEOUT_MS = 10_000;
 
-/** Checks that `domain` serves `publicKey` where Tesla will look for it.
- *
- *  Runs on the server, not in the browser: hosts like fleetkey.net send no
- *  CORS headers, so a browser fetch fails with "Failed to fetch" even when the
- *  key is served correctly. Throws an Error whose message is shown to the user.
- */
+// Runs on the server because hosts like fleetkey.net send no CORS headers, so a
+// browser fetch fails even when the key is served. Errors are shown to the user.
 export async function verifyHostedPublicKey(
   domain: string,
   publicKey: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<void> {
-  const url = `${normalizeKeyDomain(domain)}/${WELL_KNOWN_PATH}`;
+  const url = `${keyOrigin(domain)}/${WELL_KNOWN_PATH}`;
   const res = await fetchFn(url, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   }).catch((err: unknown) => {
@@ -33,5 +29,15 @@ export async function verifyHostedPublicKey(
     throw new Error(
       `The key at ${url} does not match the stored key. Check your hosting setup.`,
     );
+  }
+}
+
+// Only the origin: Tesla looks for the key at the domain root, and a path or
+// query in the saved domain would otherwise let it pick which URL gets fetched.
+function keyOrigin(domain: string): string {
+  try {
+    return new URL(normalizeKeyDomain(domain)).origin;
+  } catch {
+    throw new Error(`"${domain}" is not a valid domain`);
   }
 }

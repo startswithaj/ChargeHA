@@ -167,9 +167,6 @@ export class TeslaService {
     }
   }
 
-  /** Register as a Tesla partner (client_credentials grant + partner_accounts call). */
-  /** Checks that the saved custom domain serves the stored public key. Reads
-   *  only saved config, so a caller can't point the server at another URL. */
   async verifyKeyHosting(): Promise<{ verified: true }> {
     const domain = await this.deps.getConfig("public_key_domain");
     const publicKey = await this.deps.getConfig("ec_public_key_pem");
@@ -191,6 +188,7 @@ export class TeslaService {
     return { verified: true };
   }
 
+  // Register as a Tesla partner (client_credentials grant + partner_accounts call).
   async registerPartner(): Promise<{
     success: true;
     message: string;

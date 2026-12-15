@@ -23,6 +23,23 @@ describe("verifyHostedPublicKey", () => {
     expect(calls).toEqual([urlFor("abc12.fleetkey.net")]);
   });
 
+  it("ignores any path or query in the saved domain", async () => {
+    const { fetchFn, calls } = respondWith(KEY);
+    await verifyHostedPublicKey(
+      "http://192.168.1.10:8123/api/states?x=",
+      KEY,
+      fetchFn,
+    );
+    expect(calls).toEqual([urlFor("192.168.1.10:8123")]);
+  });
+
+  it("rejects a domain that is not a valid URL", async () => {
+    const { fetchFn, calls } = respondWith(KEY);
+    await expect(verifyHostedPublicKey("not a domain", KEY, fetchFn))
+      .rejects.toThrow('"not a domain" is not a valid domain');
+    expect(calls).toEqual([]);
+  });
+
   it("accepts a key that differs only in line endings and whitespace", async () => {
     const { fetchFn } = respondWith(`${KEY.replaceAll("\n", "\r\n")}\n`);
     await verifyHostedPublicKey("https://a.example", KEY, fetchFn);
