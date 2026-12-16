@@ -1,5 +1,8 @@
 export type PublicKeyHosting = "" | "custom" | "tunnel";
 
+export const WELL_KNOWN_PATH =
+  ".well-known/appspecific/com.tesla.3p.public-key.pem";
+
 /** The key domain is live state, never storage: custom mode trusts the saved
  *  domain; tunnel mode is only valid while the tunnel is actually up. */
 export function resolvePublicKeyDomain(

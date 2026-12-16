@@ -416,6 +416,64 @@ describe("Tesla Plugin Router", () => {
     });
   });
 
+  describe("tesla.verifyPublicKeyHosting", () => {
+    const PEM =
+      "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest\n-----END PUBLIC KEY-----";
+
+    async function setupServing(body: string) {
+      const fetched: string[] = [];
+      const hostCtx = await setupCaller({
+        serviceIo: {
+          fetch: (input) => {
+            fetched.push(extractFetchUrl(input));
+            return Promise.resolve(new Response(body, { status: 200 }));
+          },
+          connect: Deno.connect,
+        },
+      });
+      await hostCtx.db.setPluginConfig("tesla.ec_public_key_pem", PEM);
+      return { hostCtx, fetched };
+    }
+
+    it("returns error when no domain is saved", async () => {
+      await expect(ctx.caller.plugin.vehicle.tesla.verifyPublicKeyHosting())
+        .rejects.toThrow("Save a key domain");
+    });
+
+    it("fetches the key from the saved domain and verifies it", async () => {
+      const { hostCtx, fetched } = await setupServing(`${PEM}\n`);
+      try {
+        await hostCtx.db.setPluginConfig(
+          "tesla.public_key_domain",
+          "https://abc12.fleetkey.net",
+        );
+        const result = await hostCtx.caller.plugin.vehicle.tesla
+          .verifyPublicKeyHosting();
+        expect(result).toEqual({ verified: true });
+        expect(fetched).toEqual([
+          "https://abc12.fleetkey.net/.well-known/appspecific/com.tesla.3p.public-key.pem",
+        ]);
+      } finally {
+        await hostCtx.cleanup();
+      }
+    });
+
+    it("rejects with a reason when the hosted key differs", async () => {
+      const { hostCtx } = await setupServing(PEM.replace("test", "other"));
+      try {
+        await hostCtx.db.setPluginConfig(
+          "tesla.public_key_domain",
+          "https://abc12.fleetkey.net",
+        );
+        await expect(
+          hostCtx.caller.plugin.vehicle.tesla.verifyPublicKeyHosting(),
+        ).rejects.toThrow("does not match the stored key");
+      } finally {
+        await hostCtx.cleanup();
+      }
+    });
+  });
+
   describe("tesla.charger config", () => {
     const CHARGER_ID = "cp-VIN123";
 

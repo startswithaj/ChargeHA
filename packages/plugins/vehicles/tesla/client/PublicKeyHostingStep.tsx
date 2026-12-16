@@ -14,8 +14,8 @@ import {
   FleetKeyInstructions,
   GitHubPagesInstructions,
   SelfHostInstructions,
-  WELL_KNOWN_PATH,
 } from "./PublicKeyHostingParts.tsx";
+import { WELL_KNOWN_PATH } from "../shared/publicKeyDomain.ts";
 import { DomainVerifyForm } from "./DomainVerifyForm.tsx";
 import {
   type HostingMethod,
@@ -211,7 +211,6 @@ function HostingMethodSection(
         <>
           <SelfHostInstructions publicKey={publicKey} />
           <DomainVerifyForm
-            publicKey={publicKey}
             wellKnownPath={WELL_KNOWN_PATH}
           />
         </>
@@ -220,7 +219,6 @@ function HostingMethodSection(
         <>
           <GitHubPagesInstructions publicKey={publicKey} />
           <DomainVerifyForm
-            publicKey={publicKey}
             wellKnownPath={WELL_KNOWN_PATH}
           />
         </>
@@ -229,7 +227,6 @@ function HostingMethodSection(
         <>
           <FleetKeyInstructions publicKey={publicKey} />
           <DomainVerifyForm
-            publicKey={publicKey}
             wellKnownPath={WELL_KNOWN_PATH}
           />
         </>
@@ -238,7 +235,6 @@ function HostingMethodSection(
         <>
           <AiPromptInstructions publicKey={publicKey} />
           <DomainVerifyForm
-            publicKey={publicKey}
             wellKnownPath={WELL_KNOWN_PATH}
           />
         </>

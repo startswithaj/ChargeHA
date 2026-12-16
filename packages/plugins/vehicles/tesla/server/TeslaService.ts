@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { inSequence, sleep } from "@chargeha/shared/async";
 import type { PluginDependencies } from "@chargeha/server/bootstrap/PluginDependencies";
 import type { TeslaTokenManager } from "./TeslaTokenManager.ts";
+import { verifyHostedPublicKey } from "./verifyHostedPublicKey.ts";
 import {
   TESLA_RESET_PRESERVED_KEYS,
   TESLA_SECRET_KEYS,
@@ -166,7 +167,28 @@ export class TeslaService {
     }
   }
 
-  /** Register as a Tesla partner (client_credentials grant + partner_accounts call). */
+  async verifyKeyHosting(): Promise<{ verified: true }> {
+    const domain = await this.deps.getConfig("public_key_domain");
+    const publicKey = await this.deps.getConfig("ec_public_key_pem");
+    if (!domain || !publicKey) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Save a key domain and generate keys first.",
+      });
+    }
+    await verifyHostedPublicKey(domain, publicKey, this.io.fetch).catch(
+      (err: unknown) => {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: err instanceof Error ? err.message : String(err),
+          cause: err,
+        });
+      },
+    );
+    return { verified: true };
+  }
+
+  // Register as a Tesla partner (client_credentials grant + partner_accounts call).
   async registerPartner(): Promise<{
     success: true;
     message: string;
