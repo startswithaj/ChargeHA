@@ -6,12 +6,13 @@ import type { Logger } from "../lib/Logger.ts";
 import type { DecisionReason } from "@chargeha/shared/engine";
 
 const DEFAULT_ENERGY_ERROR_THRESHOLD = 6;
+const ENERGY_DOWN_REMINDER_MS = 60 * 60 * 1000;
 
 /** Single listener: subscribes to all event-bus signals that should produce
  *  user-facing notifications and forwards them to NotificationService. */
 export class NotificationListener {
   private energyConsecutiveFailures = 0;
-  private energyOutageNotified = false;
+  private energyOutageNotifiedAt: number | null = null;
   private energyLastSuccessAt: Date | null = null;
 
   constructor(
@@ -252,7 +253,7 @@ export class NotificationListener {
   // ── Energy ──────────────────────────────────────────────────────────────
 
   private onEnergySuccess(): void {
-    if (this.energyOutageNotified && this.energyLastSuccessAt) {
+    if (this.energyOutageNotifiedAt !== null && this.energyLastSuccessAt) {
       const minutes = Math.round(
         (Date.now() - this.energyLastSuccessAt.getTime()) / 60000,
       );
@@ -264,26 +265,32 @@ export class NotificationListener {
       );
     }
     this.energyConsecutiveFailures = 0;
-    this.energyOutageNotified = false;
+    this.energyOutageNotifiedAt = null;
     this.energyLastSuccessAt = new Date();
   }
 
   private async onEnergyFailure(error: string): Promise<void> {
     this.energyConsecutiveFailures++;
     const threshold = await this.getEnergyThreshold();
-    if (
-      this.energyConsecutiveFailures >= threshold && !this.energyOutageNotified
-    ) {
-      const lastSuccess = this.energyLastSuccessAt
-        ? ` Last successful poll: ${this.energyLastSuccessAt.toISOString()}.`
-        : "";
-      this.notificationService.notify(
-        "error",
-        "Energy Source Offline",
-        `Energy adapter has failed ${this.energyConsecutiveFailures} consecutive polls.${lastSuccess} Error: ${error}`,
-      );
-      this.energyOutageNotified = true;
+    if (this.energyConsecutiveFailures < threshold) return;
+
+    const now = Date.now();
+    const notifiedAt = this.energyOutageNotifiedAt;
+    if (notifiedAt !== null && now - notifiedAt < ENERGY_DOWN_REMINDER_MS) {
+      return;
     }
+
+    const lastSuccess = this.energyLastSuccessAt
+      ? ` Last successful poll: ${this.energyLastSuccessAt.toISOString()}.`
+      : "";
+    this.notificationService.notify(
+      "energy_down",
+      notifiedAt === null
+        ? "Energy Source Offline"
+        : "Energy Source Still Offline",
+      `Energy adapter has failed ${this.energyConsecutiveFailures} consecutive polls.${lastSuccess} Error: ${error}`,
+    );
+    this.energyOutageNotifiedAt = now;
   }
 
   private async getEnergyThreshold(): Promise<number> {
