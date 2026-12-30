@@ -1,7 +1,11 @@
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type { VehicleMode } from "@chargeha/shared";
 import { and, asc, count, desc, eq, gte, lt, lte, max, sql } from "drizzle-orm";
-import { sqliteTimezoneOffset, toSqliteDatetime } from "./sqliteHelpers.ts";
+import {
+  sqliteTimezoneOffset,
+  timestampInLocalDays,
+  toSqliteDatetime,
+} from "./sqliteHelpers.ts";
 import { vehicleChargeReadings, vehicles as vehiclesTable } from "../Schema.ts";
 import type {
   UpsertVehicleInput,
@@ -199,7 +203,7 @@ export class VehicleRepository {
     }>(sql`SELECT vehicle_id, vehicle_name, battery_level,
               datetime(timestamp, ${offset}) AS local_ts
             FROM vehicle_poll_logs
-            WHERE date(timestamp, ${offset}) = ${date}
+            WHERE ${timestampInLocalDays(date, date, tzOffsetHours)}
             ORDER BY timestamp ASC`);
 
     return rows.map((row) => ({

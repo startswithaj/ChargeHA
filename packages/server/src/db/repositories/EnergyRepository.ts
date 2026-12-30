@@ -1,7 +1,7 @@
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type { EnergyData } from "@chargeha/shared";
 import { and, count, desc, gte, lt, lte, sql } from "drizzle-orm";
-import { sqliteTimezoneOffset, toSqliteDatetime } from "./sqliteHelpers.ts";
+import { timestampInLocalDays, toSqliteDatetime } from "./sqliteHelpers.ts";
 import { ENERGY_READING_HOURS } from "./readingHours.ts";
 import { energyReadings } from "../Schema.ts";
 import type { EnergyReadingInput } from "../types.ts";
@@ -132,7 +132,6 @@ export class EnergyRepository {
     const tzOffsetHours = timezone
       ? this.getTimezoneOffsetHours(timezone)
       : -(now.getTimezoneOffset() / 60);
-    const offset = sqliteTimezoneOffset(tzOffsetHours);
 
     const rows = await this.db.all<{
       solar_wh: number;
@@ -143,7 +142,7 @@ export class EnergyRepository {
               SUM(MAX(grid_power_w, 0) * ${ENERGY_READING_HOURS}) AS grid_import_wh,
               SUM(MAX(-grid_power_w, 0) * ${ENERGY_READING_HOURS}) AS grid_export_wh
             FROM energy_readings
-            WHERE date(timestamp, ${offset}) = ${todayStr}`);
+            WHERE ${timestampInLocalDays(todayStr, todayStr, tzOffsetHours)}`);
     const row = rows[0];
     return {
       solarWh: (row?.solar_wh as number) ?? 0,
