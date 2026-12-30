@@ -538,19 +538,19 @@ the same type. Local test rigs live in `devtools/sap-ocpp-simulator/` and
 <table>
   <tr>
     <td align="center" width="120">
-      <a href="https://github.com/mukaibot"><sub><b>mukaibot</b></sub></a>
+      <a href="https://github.com/mukaibot"><b>mukaibot</b></a>
     </td>
     <td>Sigenergy Local Plugin</td>
   </tr>
   <tr>
     <td align="center" width="120">
-      <a href="https://github.com/Clintos11"><sub><b>Clintos11</b></sub></a>
+      <a href="https://github.com/Clintos11"><b>Clintos11</b></a>
     </td>
     <td>Tesla Powerwall 2 via Gateway (Local) Plugin</td>
   </tr>
   <tr>
     <td align="center" width="120">
-      <a href="https://github.com/henryhu666"><sub><b>henryhu666</b></sub></a>
+      <a href="https://github.com/henryhu666"><b>henryhu666</b></a>
     </td>
     <td>Sungrow iSolarCloud Plugin<br />Tesla key domain fix</td>
   </tr>
