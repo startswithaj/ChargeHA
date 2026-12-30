@@ -1,6 +1,11 @@
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { sql } from "drizzle-orm";
-import { sqliteTimezoneOffset } from "./sqliteHelpers.ts";
+import {
+  sqliteTimezoneOffset,
+  timestampInLocalDays,
+  timestampInLocalMonth,
+  timestampInLocalYear,
+} from "./sqliteHelpers.ts";
 import { CHARGE_READING_HOURS, ENERGY_READING_HOURS } from "./readingHours.ts";
 
 export class StatsRepository {
@@ -44,7 +49,9 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
-            WHERE date(timestamp, ${offset}) = ${date}${vehicleCondition}
+            WHERE ${
+      timestampInLocalDays(date, date, tzOffsetHours)
+    }${vehicleCondition}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -97,7 +104,9 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
-            WHERE date(timestamp, ${offset}) = ${date}${vehicleCondition}
+            WHERE ${
+      timestampInLocalDays(date, date, tzOffsetHours)
+    }${vehicleCondition}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -128,9 +137,7 @@ export class StatsRepository {
       solarSavingsCents: number;
     }>
   > {
-    const monthStr = String(month).padStart(2, "0");
     const offset = sqliteTimezoneOffset(tzOffsetHours);
-    const yearMonth = `${year}-${monthStr}`;
     const vehicleCondition = vehicleId
       ? sql` AND vehicle_id = ${vehicleId}`
       : sql``;
@@ -152,7 +159,9 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
-            WHERE strftime('%Y-%m', timestamp, ${offset}) = ${yearMonth}${vehicleCondition}
+            WHERE ${
+      timestampInLocalMonth(year, month, tzOffsetHours)
+    }${vehicleCondition}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -183,7 +192,6 @@ export class StatsRepository {
     }>
   > {
     const offset = sqliteTimezoneOffset(tzOffsetHours);
-    const yearStr = String(year);
     const vehicleCondition = vehicleId
       ? sql` AND vehicle_id = ${vehicleId}`
       : sql``;
@@ -205,7 +213,9 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN grid_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN solar_contribution_w * ${CHARGE_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM vehicle_charge_readings
-            WHERE strftime('%Y', timestamp, ${offset}) = ${yearStr}${vehicleCondition}
+            WHERE ${
+      timestampInLocalYear(year, tzOffsetHours)
+    }${vehicleCondition}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -231,7 +241,6 @@ export class StatsRepository {
       costCents: number;
     }>
   > {
-    const offset = sqliteTimezoneOffset(tzOffsetHours);
     const rows = await this.db.all<{
       rate_per_kwh: number;
       grid_wh: number;
@@ -242,8 +251,7 @@ export class StatsRepository {
               SUM(MAX(grid_power_w, 0) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100) AS cost_cents
             FROM energy_readings
             WHERE rate_per_kwh IS NOT NULL
-              AND date(timestamp, ${offset}) >= ${startDate}
-              AND date(timestamp, ${offset}) <= ${endDate}
+              AND ${timestampInLocalDays(startDate, endDate, tzOffsetHours)}
             GROUP BY rate_per_kwh
             ORDER BY rate_per_kwh ASC`);
     return rows.map((row) => ({
@@ -288,7 +296,7 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
-            WHERE date(timestamp, ${offset}) = ${date}
+            WHERE ${timestampInLocalDays(date, date, tzOffsetHours)}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -336,7 +344,7 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
-            WHERE date(timestamp, ${offset}) = ${date}
+            WHERE ${timestampInLocalDays(date, date, tzOffsetHours)}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -366,9 +374,7 @@ export class StatsRepository {
       solarSavingsCents: number;
     }>
   > {
-    const monthStr = String(month).padStart(2, "0");
     const offset = sqliteTimezoneOffset(tzOffsetHours);
-    const yearMonth = `${year}-${monthStr}`;
     const rows = await this.db.all<{
       bucket: string;
       solar_production_wh: number;
@@ -386,7 +392,7 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
-            WHERE strftime('%Y-%m', timestamp, ${offset}) = ${yearMonth}
+            WHERE ${timestampInLocalMonth(year, month, tzOffsetHours)}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -416,7 +422,6 @@ export class StatsRepository {
     }>
   > {
     const offset = sqliteTimezoneOffset(tzOffsetHours);
-    const yearStr = String(year);
     const rows = await this.db.all<{
       bucket: string;
       solar_production_wh: number;
@@ -434,7 +439,7 @@ export class StatsRepository {
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MAX(grid_power_w, 0) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS cost_cents,
               SUM(CASE WHEN rate_per_kwh IS NOT NULL THEN MIN(solar_production_w, home_consumption_w) * ${ENERGY_READING_HOURS} / 1000.0 * rate_per_kwh * 100 ELSE 0 END) AS solar_savings_cents
             FROM energy_readings
-            WHERE strftime('%Y', timestamp, ${offset}) = ${yearStr}
+            WHERE ${timestampInLocalYear(year, tzOffsetHours)}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -462,7 +467,7 @@ export class StatsRepository {
                 + CAST(strftime('%M', timestamp, ${offset}) AS INTEGER) / 15 AS bucket,
               SUM(solar_production_w * ${ENERGY_READING_HOURS}) AS solar_production_wh
             FROM energy_readings
-            WHERE date(timestamp, ${offset}) = ${date}
+            WHERE ${timestampInLocalDays(date, date, tzOffsetHours)}
             GROUP BY bucket
             ORDER BY bucket`);
     return rows.map((row) => ({
@@ -479,9 +484,7 @@ export class StatsRepository {
   ): Promise<
     Array<{ day: number; quarter: number; solarProductionWh: number }>
   > {
-    const monthStr = String(month).padStart(2, "0");
     const offset = sqliteTimezoneOffset(tzOffsetHours);
-    const yearMonth = `${year}-${monthStr}`;
     const rows = await this.db.all<{
       day: number;
       quarter: number;
@@ -491,7 +494,7 @@ export class StatsRepository {
               CAST(strftime('%H', timestamp, ${offset}) AS INTEGER) / 6 AS quarter,
               SUM(solar_production_w * ${ENERGY_READING_HOURS}) AS solar_production_wh
             FROM energy_readings
-            WHERE strftime('%Y-%m', timestamp, ${offset}) = ${yearMonth}
+            WHERE ${timestampInLocalMonth(year, month, tzOffsetHours)}
             GROUP BY day, quarter
             ORDER BY day, quarter`);
     return rows.map((row) => ({
@@ -507,7 +510,6 @@ export class StatsRepository {
     tzOffsetHours: number,
   ): Promise<Array<{ week: number; solarProductionWh: number }>> {
     const offset = sqliteTimezoneOffset(tzOffsetHours);
-    const yearStr = String(year);
     const rows = await this.db.all<{
       week: number;
       solar_production_wh: number;
@@ -515,7 +517,7 @@ export class StatsRepository {
               CAST(strftime('%W', timestamp, ${offset}) AS INTEGER) AS week,
               SUM(solar_production_w * ${ENERGY_READING_HOURS}) AS solar_production_wh
             FROM energy_readings
-            WHERE strftime('%Y', timestamp, ${offset}) = ${yearStr}
+            WHERE ${timestampInLocalYear(year, tzOffsetHours)}
             GROUP BY week
             ORDER BY week`);
     return rows.map((row) => ({
