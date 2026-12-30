@@ -8,6 +8,7 @@ import { StepNextHarness } from "../../../../client/src/components/Wizard/steps/
 
 const mocks = vi.hoisted(() => ({
   teslaSetConfigMutateAsync: vi.fn(),
+  verifyHostingMutateAsync: vi.fn(),
 }));
 
 vi.mock("./trpc.ts", () => ({
@@ -38,6 +39,11 @@ vi.mock("./trpc.ts", () => ({
               error: null,
               data: undefined,
               reset: vi.fn(),
+            })),
+          },
+          verifyPublicKeyHosting: {
+            useMutation: vi.fn(() => ({
+              mutateAsync: mocks.verifyHostingMutateAsync,
             })),
           },
           tunnelStatus: {
@@ -115,6 +121,7 @@ describe("PublicKeyHostingStep", () => {
     setTunnel(false, null);
 
     mocks.teslaSetConfigMutateAsync.mockResolvedValue({});
+    mocks.verifyHostingMutateAsync.mockResolvedValue({ verified: true });
   });
 
   afterEach(() => {
@@ -327,44 +334,53 @@ describe("PublicKeyHostingStep", () => {
     expect(input.value).toBe("https://abc12.fleetkey.net");
   });
 
-  it("No flow: verify saves domain to tesla config before checking", async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      text: () => Promise.resolve(TEST_PUBLIC_KEY),
-    });
-    globalThis.fetch = mockFetch;
-
+  async function verifyCustomDomain(domain: string) {
     renderWithProviders(<StepNextHarness def={publicKeyHostingStep} />);
 
-    // Select No → Host it myself
     fireEvent.click(screen.getByLabelText("No, not internet accessible"));
     await waitFor(() => {
-      expect(screen.getByLabelText("Host it myself")).toBeInTheDocument();
+      expect(screen.getByLabelText("Host on FleetKey.net")).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByLabelText("Host it myself"));
+    fireEvent.click(screen.getByLabelText("Host on FleetKey.net"));
 
-    // Type a domain
     const input = await waitFor(() =>
       screen.getByPlaceholderText("https://example.com")
     );
-    fireEvent.change(input, {
-      target: { value: "https://myhost.example.com" },
-    });
-
+    fireEvent.change(input, { target: { value: domain } });
     fireEvent.click(screen.getByRole("button", { name: /Verify/ }));
+  }
+
+  it("No flow: verify saves the domain, then has the server check it", async () => {
+    const browserFetch = vi.fn();
+    globalThis.fetch = browserFetch;
+
+    await verifyCustomDomain("https://abc12.fleetkey.net");
 
     await waitFor(() => {
-      expect(mocks.teslaSetConfigMutateAsync).toHaveBeenCalledWith({
-        teslaPublicKeyDomain: "https://myhost.example.com",
-        teslaPublicKeyHosting: "custom",
-      });
+      expect(
+        screen.getByText("Public key verified successfully."),
+      ).toBeInTheDocument();
     });
+    expect(mocks.teslaSetConfigMutateAsync).toHaveBeenCalledWith({
+      teslaPublicKeyDomain: "https://abc12.fleetkey.net",
+      teslaPublicKeyHosting: "custom",
+    });
+    expect(
+      mocks.teslaSetConfigMutateAsync.mock.invocationCallOrder[0],
+    ).toBeLessThan(mocks.verifyHostingMutateAsync.mock.invocationCallOrder[0]);
+    // A browser fetch fails on hosts without CORS headers, e.g. fleetkey.net.
+    expect(browserFetch).not.toHaveBeenCalled();
+  });
+
+  it("No flow: shows the server's reason when verification fails", async () => {
+    mocks.verifyHostingMutateAsync.mockRejectedValue(
+      new Error("https://x.fleetkey.net/... returned HTTP 404"),
+    );
+
+    await verifyCustomDomain("https://x.fleetkey.net");
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(
-        "https://myhost.example.com/.well-known/appspecific/com.tesla.3p.public-key.pem",
-        { cache: "no-store" },
-      );
+      expect(screen.getByText(/returned HTTP 404/)).toBeInTheDocument();
     });
   });
 });

@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Button, Text } from "@radix-ui/themes";
 import { Check, Copy } from "lucide-react";
 import { stepStyles as styles } from "../../../hostUi.ts";
-
-export const WELL_KNOWN_PATH =
-  ".well-known/appspecific/com.tesla.3p.public-key.pem";
+import { WELL_KNOWN_PATH } from "../shared/publicKeyDomain.ts";
 
 export function CopyButton({ text, label }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);

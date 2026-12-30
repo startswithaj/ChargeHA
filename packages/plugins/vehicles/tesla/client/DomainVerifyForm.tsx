@@ -3,11 +3,11 @@ import { useMutation } from "@tanstack/react-query";
 import { Button, Callout, Text } from "@radix-ui/themes";
 import { AlertCircle, CheckCircle } from "lucide-react";
 import { useTeslaConfigMutation } from "./useTeslaConfig.ts";
+import { trpc } from "./trpc.ts";
 import { stepStyles as styles } from "../../../hostUi.ts";
 import { normalizeKeyDomain } from "../shared/publicKeyDomain.ts";
 
 interface DomainVerifyFormProps {
-  publicKey: string;
   wellKnownPath: string;
 }
 
@@ -42,11 +42,12 @@ function VerifyResult(
 }
 
 export function DomainVerifyForm({
-  publicKey,
   wellKnownPath,
 }: DomainVerifyFormProps) {
   const [externalDomain, setExternalDomain] = useState("");
   const teslaMutation = useTeslaConfigMutation();
+  const verifyHosting = trpc.plugin.vehicle.tesla.verifyPublicKeyHosting
+    .useMutation();
 
   const normalizedDomain = normalizeKeyDomain(externalDomain);
   const publicKeyUrl = `${normalizedDomain}/${wellKnownPath}`;
@@ -60,20 +61,9 @@ export function DomainVerifyForm({
         teslaPublicKeyHosting: "custom",
       });
       setExternalDomain(cleanDomain);
-
-      const res = await fetch(`${cleanDomain}/${wellKnownPath}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        throw new Error(`Failed to fetch public key: HTTP ${res.status}`);
-      }
-
-      const fetchedKey = await res.text();
-      if (fetchedKey.trim() !== publicKey.trim()) {
-        throw new Error(
-          "The key at the URL does not match the stored key. Check your hosting setup.",
-        );
-      }
+      // The server fetches the key: hosts like fleetkey.net send no CORS
+      // headers, so a browser fetch fails even when the key is served.
+      await verifyHosting.mutateAsync();
     },
   });
 
