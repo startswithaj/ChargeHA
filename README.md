@@ -538,29 +538,20 @@ the same type. Local test rigs live in `devtools/sap-ocpp-simulator/` and
 <table>
   <tr>
     <td align="center" width="120">
-      <a href="https://github.com/mukaibot">
-        <img src="https://images.weserv.nl/?url=github.com/mukaibot.png&mask=circle&w=64" width="64" alt="mukaibot"/>
-        <br /><sub><b>mukaibot</b></sub>
-      </a>
+      <a href="https://github.com/mukaibot"><sub><b>mukaibot</b></sub></a>
     </td>
     <td>Sigenergy Local Plugin</td>
   </tr>
   <tr>
     <td align="center" width="120">
-      <a href="https://github.com/Clintos11">
-        <img src="https://images.weserv.nl/?url=github.com/Clintos11.png&mask=circle&w=64" width="64" alt="Clintos11"/>
-        <br /><sub><b>Clintos11</b></sub>
-      </a>
+      <a href="https://github.com/Clintos11"><sub><b>Clintos11</b></sub></a>
     </td>
     <td>Tesla Powerwall 2 via Gateway (Local) Plugin</td>
   </tr>
   <tr>
     <td align="center" width="120">
-      <a href="https://github.com/henryhu666">
-        <img src="https://images.weserv.nl/?url=github.com/henryhu666.png&mask=circle&w=64" width="64" alt="henryhu666"/>
-        <br /><sub><b>henryhu666</b></sub>
-      </a>
+      <a href="https://github.com/henryhu666"><sub><b>henryhu666</b></sub></a>
     </td>
-    <td>Tesla key domain fix</td>
+    <td>Sungrow iSolarCloud Plugin<br />Tesla key domain fix</td>
   </tr>
 </table>
