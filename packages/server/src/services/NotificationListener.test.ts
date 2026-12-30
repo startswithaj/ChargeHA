@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, it } from "@std/testing/bdd";
 import { expect } from "@std/expect";
+import { FakeTime } from "@std/testing/time";
 import { buildChargeSchedule } from "@chargeha/shared/test-factories";
 import { AppDatabase } from "../db/AppDatabase.ts";
 import { TypedEventEmitter } from "./TypedEventEmitter.ts";
@@ -310,7 +311,9 @@ describe("NotificationListener", () => {
         await new Promise((r) => setTimeout(r, 5));
       }, Promise.resolve());
       expect(notificationService.notifications).toHaveLength(1);
-      expect(notificationService.notifications[0].eventType).toBe("error");
+      expect(notificationService.notifications[0].eventType).toBe(
+        "energy_down",
+      );
       expect(notificationService.notifications[0].title).toBe(
         "Energy Source Offline",
       );
@@ -327,6 +330,45 @@ describe("NotificationListener", () => {
       expect(notificationService.notifications[1].eventType).toBe(
         "energy_recovered",
       );
+    });
+
+    it("repeats hourly while the outage continues", async () => {
+      using time = new FakeTime();
+      await db.setConfig("energy_error_threshold", "1");
+      const fail = async () => {
+        eventEmitter.emit("energy_poll_failure", { error: "boom" });
+        await time.runMicrotasks();
+      };
+      const titles = () =>
+        notificationService.notifications.map((n) => n.title);
+
+      await fail();
+      await time.tickAsync(59 * 60 * 1000);
+      await fail();
+      expect(titles()).toEqual(["Energy Source Offline"]);
+
+      await time.tickAsync(60 * 1000);
+      await fail();
+      expect(titles()).toEqual([
+        "Energy Source Offline",
+        "Energy Source Still Offline",
+      ]);
+    });
+
+    it("starts a fresh outage after recovery", async () => {
+      using time = new FakeTime();
+      await db.setConfig("energy_error_threshold", "1");
+      eventEmitter.emit("energy_poll_success", {});
+      eventEmitter.emit("energy_poll_failure", { error: "boom" });
+      await time.runMicrotasks();
+      eventEmitter.emit("energy_poll_success", {});
+      eventEmitter.emit("energy_poll_failure", { error: "boom" });
+      await time.runMicrotasks();
+      expect(notificationService.notifications.map((n) => n.title)).toEqual([
+        "Energy Source Offline",
+        "Energy Source Back Online",
+        "Energy Source Offline",
+      ]);
     });
   });
 

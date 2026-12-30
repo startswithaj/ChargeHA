@@ -242,11 +242,11 @@ describe("TelegramProvider", () => {
       expect(body.text).toContain("Inverter recovered after 15 minutes");
     });
 
-    it("formats outage error with 'Energy Source Offline' title", async () => {
+    it("formats energy_down with 'Energy Source Offline' title", async () => {
       await harness.configure();
 
       const payload: NotificationPayload = {
-        eventType: "error",
+        eventType: "energy_down",
         title: "Energy Source Offline",
         message: "Fronius inverter has been unreachable for 30 minutes",
         timestamp: new Date("2026-01-01T12:00:00Z"),
@@ -255,7 +255,7 @@ describe("TelegramProvider", () => {
       await harness.provider.send(payload);
 
       const body = JSON.parse(harness.fetchMock.calls[0].init?.body as string);
-      // error uses ❌ emoji
+      // energy_down uses ❌ emoji
       expect(body.text).toContain("❌");
       expect(body.text).toContain("Energy Source Offline");
       expect(body.text).toContain("unreachable for 30 minutes");

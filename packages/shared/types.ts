@@ -251,6 +251,7 @@ export interface ScheduleFormData {
 
 export type NotificationEventType =
   | "error"
+  | "energy_down"
   | "energy_recovered"
   | "charge_started"
   | "charge_stopped"
@@ -276,7 +277,13 @@ export const NOTIFICATION_EVENTS: NotificationEventInfo[] = [
   {
     key: "error",
     label: "Errors",
-    description: "Adapter or connection failures",
+    description: "Vehicle fetch or command failures",
+  },
+  {
+    key: "energy_down",
+    label: "Energy Offline",
+    description:
+      "Energy source is unreachable. Repeats hourly until it recovers",
   },
   {
     key: "energy_recovered",

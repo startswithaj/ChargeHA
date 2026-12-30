@@ -71,6 +71,13 @@
       "when": 1797035010953,
       "tag": "0009_tough_iron_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797842044963,
+      "tag": "0010_energy_down_notification",
+      "breakpoints": true
     }
   ]
 }

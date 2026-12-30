@@ -3,6 +3,7 @@ import type { NotificationPayload, NotificationProvider } from "./types.ts";
 
 const EMOJI: Record<string, string> = {
   error: "\u274C",
+  energy_down: "\u274C",
   energy_recovered: "\u2705",
   charge_started: "\u26A1",
   charge_stopped: "\u23F9\uFE0F",
